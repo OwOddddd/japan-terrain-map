@@ -45,7 +45,6 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 }
 .head { display: contents; }
 .panel h1 { font-size: 21px; margin: 0; font-weight: 700; letter-spacing: .06em; text-wrap: balance; grid-column: 1; grid-row: 1; }
-.panel h1 small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; letter-spacing: .02em; }
 #btnExport { grid-column: 3; grid-row: 1; }
 .sheet { display: contents; }
 .sheet-head, .m-only, .w-only { display: none; }
@@ -358,9 +357,8 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     width: 400px; flex: none; display: flex; flex-direction: column; align-items: stretch; gap: 10px;
     overflow-y: auto; padding: 14px;
   }
-  .head { display: flex; align-items: flex-start; gap: 8px; }
-  .panel h1 { flex: 1; display: flex; flex-direction: column; gap: 2px; }
-  .panel h1 small { margin-left: 0; }
+  .head { display: flex; align-items: center; gap: 8px; }
+  .panel h1 { flex: 1; }
   .w-only { display: inline-flex; }
   .search { max-width: none; }
   .opts { gap: 8px 12px; }
@@ -376,7 +374,6 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   body { padding-block: 8px; gap: 8px; }
   .panel { grid-template-columns: 1fr auto auto; gap: 8px; padding: 8px 10px; }
   .panel h1 { font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-  .panel h1 small { display: none; }
   .m-only { display: inline-flex; }
   .d-only { display: none; }
   #btnSheet { grid-column: 2; grid-row: 1; align-items: center; gap: 6px; }
@@ -429,7 +426,7 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
 
 <div class="panel" id="panel">
   <div class="head">
-    <h1><span data-t="title"></span><small data-t="subtitle"></small></h1>
+    <h1><span data-t="title"></span></h1>
     <button class="btn m-only" id="btnSheet" type="button" aria-expanded="false" aria-controls="sheet"><span data-t="pick"></span> <b id="selCount">0</b></button>
     <button class="btn primary" id="btnExport" type="button"><span class="d-only" data-t="export"></span><span class="m-only" data-t="exportShort"></span></button>
     <button class="btn w-only" id="btnCollapse" type="button" data-t-aria="collapse" data-t-title="collapse">«</button>
@@ -558,6 +555,12 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     <div class="prow end"><button class="btn" type="button" id="qmCancel" data-t="cancel"></button></div>
   </div>
 </div>
+<div class="modal" id="exitDlg" hidden>
+  <div class="box" role="dialog" aria-labelledby="exitTitle">
+    <h2 id="exitTitle" data-t="quizExitAsk"></h2>
+    <div class="prow end"><button class="btn" type="button" id="exitNo" data-t="quizExitNo"></button><button class="btn primary" type="button" id="exitYes" data-t="quizExit"></button></div>
+  </div>
+</div>
 <div class="ltip" id="ltip" hidden></div>
 <div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="guideTitle">
   <div class="guide-card">
@@ -679,8 +682,8 @@ const I18N = {
     simple: "簡易", detail: "推定範囲", unofficial: "※公式の境界ではありません", aliasOf: (a) => `別名：${a}`, relief: "起伏図", opacity: "地形の不透明度", detailLabel: "範囲の表し方",
     prefsTitle: "都道府県（選ぶと、その都道府県に一部でもかかる地形をすべて選択）",
     prefAdded: (n, c) => `「${n}」の地形 ${c} 件を選択しました`, prefRemoved: (n) => `「${n}」の選択を解除しました`,
-    title: "日本地形マップ", subtitle: "地形を選び、地名をタップすると読み上げます", pick: "地形を選ぶ", export: "画像を保存", exportShort: "保存",
-    done: "完了", levels: "表示する範囲", lv1: "基本", lv2: "標準", lv3: "発展", names: "地名を表示", kana: "ふりがな", pref: "県境",
+    title: "日本地形マップ", pick: "地形を選ぶ", export: "画像を保存", exportShort: "保存",
+    done: "完了", levels: "表示する範囲", lv1: "基本", lv2: "拡張1", lv3: "拡張2", names: "地名を表示", kana: "ふりがな", pref: "県境",
     clear: "すべて解除", cats: "地形の分類", all: "すべて選択", none: "選択を解除", groups: "グループ",
     tour1T: "地形を選ぶ", tour1D: "分類を選んで地形にチェックを入れると、地図に範囲と地名が表示されます。地名をタップすると読み上げます。",
     tour2T: "テストで確認", tour2D: "「テスト」から出題形式を選びます。場所を答える問題は、地図の範囲をタップして答え、最後に「答え合わせ」で採点します。",
@@ -688,7 +691,7 @@ const I18N = {
     tourOff: "次回から表示しない", tourPrev: "前へ", tourNext: "次へ", tourLater: "次に開いたとき", actGuide: "使い方", guideTitle: "使い方ガイド", gPrev: "← 前へ", gNext: "次へ →",
     groupName: "グループ名", saveGroup: "今の選択を保存", zoomIn: "拡大", zoomOut: "縮小", zoomAll: "全体",
     wheelHint: "地図の拡大・縮小は Ctrl＋ホイール、または右上のボタンで",
-    qrAll: "全問正解です", qrWrong: (n) => `${n} 問まちがえました。地図に赤く表示されています`, qrRetry: "まちがえた所だけもう一度", qrSelect: "まちがえた地形を地図に表示",
+    qrAll: "全問正解です", qrWrong: (w, u) => `${[w ? `まちがい ${w} 問` : "", u ? `未回答 ${u} 問` : ""].filter(Boolean).join("・")}。地図に赤く表示されています`, qrRetry: "まちがえた所だけもう一度", qrSelect: "まちがえた地形を地図に表示",
     note: "範囲・位置は学習用の概略です", hint: "重なる地名は非表示です。拡大すると表示されます",
     saveHelp: "画像を右クリック（スマホは長押し）して保存してください。", close: "閉じる",
     credit: "出典：地球地図日本・地名集日本（国土地理院）", credit2: "国土数値情報 河川・湖沼・土地分類メッシュ（国土交通省）を加工して作成", mapLabel: "日本地形マップ",
@@ -719,8 +722,8 @@ const I18N = {
     sheetTitle: "白地図", nameF: "名前", dateF: "日付", scoreF: "点数", schMap: "地図", schKey: "解答", schImg: "画像",
     pdfMaking: "PDF を作成しています…", pdfFail: "PDF を作れませんでした。ネット接続を確認するか、B を選んでください",
     quizTitle: "テスト中", quizNeed: "テストには地形を2つ以上選んでください", quizProgress: (a, t) => `回答 ${a}/${t}`,
-    quizCheck: "答え合わせ", quizSave: "画像を保存", quizExit: "終了", quizExitConfirm: "もう一度押すと終了",
-    quizScore: (s, c, t) => `${s}点（${c}/${t} 正解）`, quizPick: "地名を選ぶ", quizClear: "空欄に戻す",
+    quizCheck: "答え合わせ", quizSave: "画像を保存", quizExit: "終了", quizExitAsk: "テストを終了しますか？", quizExitNo: "続ける",
+    quizScore: (c, t) => `${c}/${t} 正解`, quizPick: "地名を選ぶ", quizClear: "空欄に戻す",
     quizEmpty: "残りの地名はありません。入れ替えるには、使った欄を空欄に戻してください", quizDone: "答え合わせ済みです",
   },
   zh: {
@@ -739,8 +742,8 @@ const I18N = {
     simple: "簡易", detail: "推定範圍", unofficial: "※非官方邊界", aliasOf: (a) => `別名：${a}`, relief: "起伏圖", opacity: "地形不透明度", detailLabel: "範圍顯示方式",
     prefsTitle: "都道府縣（選取後，只要有一部分在該縣內的地形都會一起勾選）",
     prefAdded: (n, c) => `已勾選「${n}」的 ${c} 個地形`, prefRemoved: (n) => `已取消「${n}」`,
-    title: "日本地形地圖", subtitle: "勾選地形，點地名可聽讀音", pick: "選擇地形", export: "輸出圖片", exportShort: "輸出",
-    done: "完成", levels: "顯示範圍", lv1: "主要", lv2: "次要1", lv3: "次要2", names: "顯示名稱", kana: "振假名", pref: "縣界",
+    title: "日本地形地圖", pick: "選擇地形", export: "輸出圖片", exportShort: "輸出",
+    done: "完成", levels: "顯示範圍", lv1: "主要", lv2: "擴充1", lv3: "擴充2", names: "顯示名稱", kana: "振假名", pref: "縣界",
     clear: "全部清除", cats: "地形分類", all: "本類全選", none: "本類取消", groups: "群組",
     tour1T: "選擇地形", tour1D: "選擇分類並勾選地形，地圖上就會顯示範圍和地名。點地名可以聽讀音。",
     tour2T: "用測驗確認", tour2D: "從「測驗」選擇題型。回答位置的題目直接點地圖上的範圍作答，最後按「對答案」評分。",
@@ -748,7 +751,7 @@ const I18N = {
     tourOff: "下次不再顯示", tourPrev: "上一步", tourNext: "下一步", tourLater: "下次打開時", actGuide: "使用教學", guideTitle: "使用教學", gPrev: "← 上一項", gNext: "下一項 →",
     groupName: "群組名稱", saveGroup: "儲存目前勾選", zoomIn: "放大", zoomOut: "縮小", zoomAll: "全域",
     wheelHint: "縮放地圖請用 Ctrl＋滾輪，或右上角的按鈕",
-    qrAll: "全部答對", qrWrong: (n) => `答錯 ${n} 題，已在地圖上以紅色標示`, qrRetry: "只重考答錯的", qrSelect: "在地圖上顯示答錯的地形",
+    qrAll: "全部答對", qrWrong: (w, u) => `${[w ? `答錯 ${w} 題` : "", u ? `未作答 ${u} 題` : ""].filter(Boolean).join("、")}，已在地圖上以紅色標示`, qrRetry: "只重考答錯的", qrSelect: "在地圖上顯示答錯的地形",
     note: "範圍與位置為學習用概略圖", hint: "部分地名重疊已隱藏，放大即可顯示",
     saveHelp: "在圖片上按右鍵（手機長按）即可另存。", close: "關閉",
     credit: "出處：地球地圖日本・地名集日本（國土地理院）", credit2: "國土數值情報 河川・湖沼・土地分類網格（國土交通省）經加工製作", mapLabel: "日本地形地圖",
@@ -779,8 +782,8 @@ const I18N = {
     sheetTitle: "白地圖", nameF: "姓名", dateF: "日期", scoreF: "分數", schMap: "地圖", schKey: "解答", schImg: "圖片",
     pdfMaking: "正在製作 PDF…", pdfFail: "無法製作 PDF，請確認網路連線或改選 B",
     quizTitle: "測驗中", quizNeed: "測驗至少需要勾選兩個地形", quizProgress: (a, t) => `已作答 ${a}/${t}`,
-    quizCheck: "對答案", quizSave: "輸出圖片", quizExit: "退出", quizExitConfirm: "再按一次退出",
-    quizScore: (s, c, t) => `${s} 分（答對 ${c}/${t}）`, quizPick: "選擇地名", quizClear: "清除此格",
+    quizCheck: "對答案", quizSave: "輸出圖片", quizExit: "退出", quizExitAsk: "要結束測驗嗎？", quizExitNo: "繼續",
+    quizScore: (c, t) => `答對 ${c}/${t}`, quizPick: "選擇地名", quizClear: "清除此格",
     quizEmpty: "已沒有剩下的地名。要替換，請先清除用過的格子", quizDone: "已對完答案",
   },
 };
@@ -987,7 +990,7 @@ let inkMode = false;
 let blankOnly = null, blankStart = 1, blankRegion = null;
 const inSheet = (it) => state.sel.has(it.id) && shown(it) && (!blankOnly || blankOnly.has(it.id)); // 列印配色（只在輸出白地圖時暫時開啟，不影響平常畫面）
 // mode：name＝空格填地名、place＝給地名點位置、type＝空格填類型
-const quiz = { on: false, mode: "name", ids: [], answers: new Map(), graded: false, pool: [], regions: [], region: null, hits: [] };
+const quiz = { on: false, mode: "name", ids: [], decoys: new Set(), answers: new Map(), graded: false, pool: [], regions: [], region: null, hits: [] };
 const quizKey = (it) => (quiz.mode === "type" ? it.t : it.id);
 const quizRight = (it) => quiz.answers.get(it.id) === quizKey(it);
 // 拖曳、縮放手勢進行中只對整張 SVG 套 CSS transform（由 GPU 處理，不重繪向量），手勢結束才套用真正的座標並重排地名
@@ -1272,8 +1275,9 @@ function drawFeatures() {
   const entries = [];
   for (const cat of CATS) {
     for (const it of cat.items) {
-      if (!inSheet(it)) continue;
-      if (quiz.on && (!quiz.ids.includes(it.id) || (quiz.region && regionOf(it) !== quiz.region))) continue;
+      const decoy = quiz.on && quiz.decoys.has(it.id);
+      if (!decoy && !inSheet(it)) continue;
+      if (quiz.on && ((!decoy && !quiz.ids.includes(it.id)) || (quiz.region && regionOf(it) !== quiz.region))) continue;
       const geom = geomOf(it);
       const k = cat.kind;
       const PAT = { plain: "plain", plateau: "plateau", basin: "basin", range: "range" }[cat.id];
@@ -1376,7 +1380,7 @@ function drawFeatures() {
   // 白地圖的圈號：題目多時縮小一級
   const br = entries.length > 80 ? 7.5 : entries.length > 40 ? 8.5 : 9.5;
   entries.forEach((e, i) => {
-    const l = addLabel(e.it, e.cat, e.lonlat, blankMode ? { num: blankStart + i, r: br } : quiz.on ? { quiz: true } : null);
+    const l = addLabel(e.it, e.cat, e.lonlat, blankMode ? { num: blankStart + i, r: br } : quiz.on ? { quiz: true, decoy: quiz.decoys.has(e.it.id) } : null);
     if (e.isRegion) {
       l.fb = path.bounds(e.geom); l.polys = e.polys;
       obstacles.push({ rect: l.fb, owner: l, polys: e.polys });
@@ -1431,7 +1435,7 @@ const segDist = (p, a, b) => {
   return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
 };
 function hitAt(bx, by) {
-  const thr = 14 / transform.k, p = [bx, by];
+  const thr = 14 / transform.k, on = 5 / transform.k, p = [bx, by];
   let best = null, bestD = Infinity, area = null, areaV = Infinity;
   for (const h of quiz.hits) {
     let d = Infinity;
@@ -1440,7 +1444,9 @@ function hitAt(bx, by) {
     else if (h.polys && inPolys(h.polys, bx, by) && h.area < areaV) { area = h.it; areaV = h.area; }
     if (d < thr && d < bestD) { best = h.it; bestD = d; }
   }
-  return best || area;
+  // 點在線條或符號上 → 線、點；不在線上但落在範圍內 → 範圍；都不是才取附近的線、點
+  if (best && bestD < on) return best;
+  return area || best;
 }
 function quizNext() { return quiz.pool.find((id) => !quiz.answers.has(id) && (!quiz.region || regionOf(ITEM.get(id)) === quiz.region)); }
 
@@ -1575,7 +1581,8 @@ function addLabel(it, cat, lonlat, mode) {
     // 測驗：未作答顯示空格；答對後顯示答案，答錯時紅字並在下方以藍字顯示正確答案
     const ans = quiz.answers.get(it.id), fs = 12, place = quiz.mode === "place";
     // 位置題：作答中不顯示任何地名；評分後顯示地名，答對綠、答錯紅
-    if (place && !quiz.graded) { l0 = true; }
+    // 干擾用的地形：一直不顯示地名
+    if ((place && !quiz.graded) || mode.decoy) { l0 = true; }
     const shownTxt = place ? nameOf(it) : !ans ? "？" : quiz.mode === "type" ? typeName(ans) : nameOf(ITEM.get(ans));
     const right = quiz.graded && ans === quizKey(it), wrong = quiz.graded && !right;
     const tw = lg.append("text").attr("font-size", fs).attr("stroke-width", 0).text(shownTxt);
@@ -2559,7 +2566,7 @@ function quizStatus() {
   const total = quiz.ids.length;
   if (quiz.graded) {
     const c = quiz.ids.filter((id) => quizRight(ITEM.get(id))).length;
-    return T("quizScore", Math.round((c / total) * 100), c, total);
+    return T("quizScore", c, total);
   }
   return T("quizProgress", quiz.answers.size, total);
 }
@@ -2590,7 +2597,7 @@ function renderQuizBar() {
 }
 // 縮放到這一段的題目（只有一個地方時＝全部題目）
 function zoomToQuiz() {
-  const fs = quiz.ids.map((id) => ITEM.get(id)).filter((it) => !quiz.region || regionOf(it) === quiz.region)
+  const fs = [...quiz.ids, ...quiz.decoys].map((id) => ITEM.get(id)).filter((it) => !quiz.region || regionOf(it) === quiz.region)
     .map((it) => geomOf(it) || (it.c ? { type: "Point", coordinates: it.c } : null)).filter(Boolean)
     .map((g) => ({ type: "Feature", geometry: g }));
   const bar = $("quizBar"), top = bar.hidden ? 0 : bar.getBoundingClientRect().bottom - wrap.getBoundingClientRect().top;
@@ -2613,11 +2620,14 @@ function startQuiz(mode, only = null) {
   const rs = new Set(ids.map((id) => regionOf(ITEM.get(id))));
   quiz.regions = REGIONS.map((r) => r.id).filter((r) => rs.has(r));
   quiz.region = quiz.regions.length > 1 ? quiz.regions[0] : null;
+  // 位置題：同分類、同地方的其他地形也畫出來（不出題、不顯示地名），只靠顏色或形狀猜不到答案
+  const cats = new Set(ids.map((id) => ITEM.get(id).cat.id));
+  quiz.decoys = new Set(mode !== "place" ? [] : ITEM_LIST.filter((it) => cats.has(it.cat.id) && !ids.includes(it.id) && shown(it) && rs.has(regionOf(it))).map((it) => it.id));
   setSheet(false); closePicker();
   renderQuizBar(); drawFeatures(); zoomToQuiz();
 }
 function exitQuiz() {
-  quiz.on = false; quiz.mode = "name"; quiz.graded = false; quiz.answers = new Map(); quiz.regions = []; quiz.region = null; quiz.hits = [];
+  quiz.on = false; quiz.mode = "name"; quiz.graded = false; quiz.answers = new Map(); quiz.decoys = new Set(); quiz.regions = []; quiz.region = null; quiz.hits = [];
   $("qResult").hidden = true;
   closePicker(); renderQuizBar(); drawFeatures();
 }
@@ -2673,8 +2683,8 @@ $("qCheck").onclick = () => {
   quiz.graded = true; closePicker(); renderQuizBar(); drawFeatures();
   const total = quiz.ids.length, wrong = quizWrong(), c = total - wrong.length;
   $("qrScore").textContent = `${c} / ${total}`;
-  const sm = document.createElement("small"); sm.textContent = state.lang === "zh" ? `${Math.round((c / total) * 100)} 分` : `${Math.round((c / total) * 100)} 点`; $("qrScore").appendChild(sm);
-  $("qrMsg").textContent = wrong.length ? T("qrWrong", wrong.length) : T("qrAll");
+  const blank = wrong.filter((id) => !quiz.answers.has(id)).length;
+  $("qrMsg").textContent = wrong.length ? T("qrWrong", wrong.length - blank, blank) : T("qrAll");
   // 測驗至少要 2 題，只錯 1 題時不顯示重考按鈕
   $("qrRetry").hidden = wrong.length < 2;
   $("qrSelect").hidden = !wrong.length;
@@ -2689,13 +2699,10 @@ $("qrSelect").onclick = () => {
   zoomToGeom({ type: "FeatureCollection", features: wrong.map((id) => ITEM.get(id)).map((it) => geomOf(it) || (it.c ? { type: "Point", coordinates: it.c } : null)).filter(Boolean).map((g) => ({ type: "Feature", geometry: g })) });
 };
 $("qrClose").onclick = () => { $("qResult").hidden = true; declutter(); };
-let exitArmed = null;
-$("qExit").onclick = () => {
-  // 誤觸保護：按兩次才退出
-  if (exitArmed) { clearTimeout(exitArmed); exitArmed = null; $("qExit").textContent = T("quizExit"); exitQuiz(); return; }
-  $("qExit").textContent = T("quizExitConfirm");
-  exitArmed = setTimeout(() => { exitArmed = null; $("qExit").textContent = T("quizExit"); }, 3000);
-};
+// 誤觸保護：還沒對答案時先確認
+$("qExit").onclick = () => { if (quiz.graded) exitQuiz(); else $("exitDlg").hidden = false; };
+$("exitNo").onclick = () => ($("exitDlg").hidden = true);
+$("exitYes").onclick = () => { $("exitDlg").hidden = true; exitQuiz(); };
 $("qSave").onclick = async () => {
   // 測驗結果圖：地圖上的作答內容＋左上角分數
   const t = svg.append("text").attr("class", "score").attr("x", 14).attr("y", 30).text(`${T("quizTitle")}　${quizStatus()}`);
@@ -2812,7 +2819,7 @@ function lockEl(el, texts) {
   if (cs.boxSizing === "border-box") w += ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0);
   el.style.minWidth = Math.ceil(w + 1) + "px";
 }
-const WRAP_KEYS = new Set(["subtitle", "voiceCredit", "prefsTitle"]);
+const WRAP_KEYS = new Set(["voiceCredit", "prefsTitle"]);
 function lockAll() {
   for (const el of $("panel").querySelectorAll("[data-t]")) {
     const k = el.dataset.t, a = I18N.ja[k], b = I18N.zh[k];
@@ -2849,6 +2856,15 @@ function closeTour() {
 }
 function renderTour() {
   const n = tourStep + 1;
+  // 文字區固定為三個步驟、兩種語言中最高的高度，切換步驟或語言時框的大小不變
+  const tx = document.querySelector(".tour-text");
+  tx.style.minHeight = "";
+  let mh = 0;
+  for (const L of ["ja", "zh"]) for (let i = 1; i <= 3; i++) {
+    $("tourTitle").textContent = I18N[L][`tour${i}T`]; $("tourDesc").textContent = I18N[L][`tour${i}D`];
+    mh = Math.max(mh, tx.offsetHeight);
+  }
+  tx.style.minHeight = mh + "px";
   $("tourNum").textContent = `${n} / 3`;
   $("tourTitle").textContent = T(`tour${n}T`);
   $("tourDesc").textContent = T(`tour${n}D`);
@@ -2914,7 +2930,7 @@ const tourDemo = [
   (st) => {
     const m = tourMap(st, 0, [TOUR_A, TOUR_B]), [pa, pb] = m.svg.querySelectorAll("path[data-id]");
     const na = nameOf(ITEM.get(TOUR_A)), nb = nameOf(ITEM.get(TOUR_B));
-    st.insertAdjacentHTML("beforeend", `<div class="qb"><span class="ask"><span>${T("placeAsk", na)}</span><span>${T("placeAsk", nb)}</span></span><span class="bt">${T("quizCheck")}</span></div><div class="res">2 / 2<small>${state.lang === "zh" ? "100 分" : "100 点"}</small></div>`);
+    st.insertAdjacentHTML("beforeend", `<div class="qb"><span class="ask"><span>${T("placeAsk", na)}</span><span>${T("placeAsk", nb)}</span></span><span class="bt">${T("quizCheck")}</span></div><div class="res">2 / 2</div>`);
     const [qa, qb] = st.querySelectorAll(".ask span"), btn = st.querySelector(".qb .bt"), res = st.querySelector(".res");
     const ca = m.proj(d3.geoCentroid(PRECISE.get("奥羽山脈"))), cb = m.proj(d3.geoCentroid(PRECISE.get("関東平野")));
     for (const [c, n] of [[ca, na], [cb, nb]]) m.svg.insertAdjacentHTML("beforeend", `<text x="${c[0]}" y="${c[1]}" text-anchor="middle" font-size="12" font-weight="700" fill="#2e7d32" paint-order="stroke" stroke="#fff" stroke-width="3">${n}</text>`);
@@ -3031,8 +3047,8 @@ const SOURCES = [
   ["https://voicevox.hiroshiba.jp/", ["VOICEVOX", "地名の読み上げ音声（VOICEVOX:剣崎雌雄）。"], ["VOICEVOX", "地名讀音語音（VOICEVOX:剣崎雌雄）。"]],
 ];
 const GUIDE = [
-  { demo: 0, ja: ["地形を選ぶ", ["上の分類（山脈・山地、火山…）を選ぶと、その分類の地形が一覧に出ます。チェックを入れると地図に表示されます。", "地形を1つ選ぶと、地図がその場所へ移動します。", "「すべて選択」「選択を解除」は表示中の分類だけに効きます。", "オレンジの「すべて解除」は、すべての分類の選択を一度に消します。", "「基本・標準・発展」で、一覧に出す地形のレベルを絞れます。"]],
-    zh: ["選擇地形", ["點上方的分類（山脈・山地、火山…），清單會列出該分類的地形，勾選後就會顯示在地圖上。", "勾選一個地形時，地圖會移到該處。", "「本類全選」「本類取消」只作用在目前的分類。", "橘色的「全部清除」會一次清除所有分類的勾選。", "用「主要・次要1・次要2」篩選清單中顯示的地形等級。"]] },
+  { demo: 0, ja: ["地形を選ぶ", ["上の分類（山脈・山地、火山…）を選ぶと、その分類の地形が一覧に出ます。チェックを入れると地図に表示されます。", "地形を1つ選ぶと、地図がその場所へ移動します。", "「すべて選択」「選択を解除」は表示中の分類だけに効きます。", "オレンジの「すべて解除」は、すべての分類の選択を一度に消します。", "「基本・拡張1・拡張2」で、一覧に出す地形のレベルを絞れます。"]],
+    zh: ["選擇地形", ["點上方的分類（山脈・山地、火山…），清單會列出該分類的地形，勾選後就會顯示在地圖上。", "勾選一個地形時，地圖會移到該處。", "「本類全選」「本類取消」只作用在目前的分類。", "橘色的「全部清除」會一次清除所有分類的勾選。", "用「主要・擴充1・擴充2」篩選清單中顯示的地形等級。"]] },
   { mock: "search", ja: ["地名を検索", ["上の検索欄に、漢字・ひらがな・中国語（繁体字）で入力できます。例：「関東」「かんとう」「關東」。", "候補を選ぶと、その地形の分類に切り替わり、一覧で強調表示されます。チェックは自分で入れます。"]],
     zh: ["搜尋地名", ["上方的搜尋欄可以輸入漢字、平假名或繁體中文，例如「関東」「かんとう」「關東」。", "選擇候選項目後，會切換到該地形的分類並在清單中標示出來，勾選需要自己點。"]] },
   { mock: "voice", ja: ["読み方を聞く・字を確かめる", ["地図の地名をタップ（クリック）すると、日本語の読みが流れます。", "マウスを地名に乗せると、漢字とふりがなを大きく表示します。字の形を確かめたいときに。", "地図の振り仮名は「表示設定」の「ふりがな」で消せます。"]],
