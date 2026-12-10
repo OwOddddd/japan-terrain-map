@@ -1,4 +1,4 @@
-// node build.js → 產生 japan-terrain.html（Claude Artifact 用）與 index.html（GitHub Pages 用）
+// node build.js → 產生 index.html（GitHub Pages 用），以及本機用的記憶版（同 index.html，也用於 Claude 成品頁）與初始版（每次開啟都是初始畫面，同 ?test）
 const fs = require("fs");
 const p = (f) => require("path").join(__dirname, f);
 let html = fs.readFileSync(p("src/template.html"), "utf8");
@@ -18,18 +18,22 @@ html = html
   // d3、topojson 內嵌：學校或公司網路擋外部 CDN 時也能開（src/vendor/，ISC／BSD 授權）
   .replace("/*__D3__*/", () => fs.readFileSync(p("src/vendor/d3.min.js"), "utf8"))
   .replace("/*__TOPOJSON__*/", () => fs.readFileSync(p("src/vendor/topojson.min.js"), "utf8"));
-fs.writeFileSync(p("japan-terrain.html"), html);
 for (const f of ["relief.png", "relief_gray.png"]) fs.copyFileSync(p("src/data/" + f), p(f));
 fs.mkdirSync(p("voice"), { recursive: true });
 for (const f of fs.readdirSync(p("src/data/voice"))) if (f.endsWith(".mp3")) fs.copyFileSync(p("src/data/voice/" + f), p("voice/" + f));
 
 // 一般網頁版：補上 doctype、語系與手機 viewport（template 第一行已有 charset）
-fs.writeFileSync(p("index.html"), `<!doctype html>
+const page = `<!doctype html>
 <html lang="zh-Hant">
 ${html.replace(/<meta charset="utf-8">\r?\n/, `<meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="勾選日本教材常見地形，在附縣界的地圖上顯示範圍與振假名地名，點名稱可聽讀音，並可輸出成圖片。">
 `)}
 </html>
-`);
-console.log("japan-terrain.html / index.html", (html.length / 1024).toFixed(0) + " KB");
+`;
+fs.writeFileSync(p("index.html"), page);
+fs.writeFileSync(p("日本地形地圖_記憶版.html"), page);
+const TEST_LINE = "const TEST_MODE = /[?&]test\\b/.test(location.search);";
+if (!page.includes(TEST_LINE)) throw new Error("找不到 TEST_MODE，初始版無法產生");
+fs.writeFileSync(p("日本地形地圖_初始版.html"), page.replace(TEST_LINE, () => "const TEST_MODE = true;"));
+console.log("index.html / 日本地形地圖_記憶版.html / 日本地形地圖_初始版.html", (html.length / 1024).toFixed(0) + " KB");
