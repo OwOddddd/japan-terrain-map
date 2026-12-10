@@ -14,7 +14,10 @@ html = html
   }))
   // 日語讀音音檔（tools/voice.js 產生）：索引內嵌，MP3 放在 voice/ 點到時才下載
   .replace("/*__VOICE__*/null", () => fs.readFileSync(p("src/data/voice/voice.json"), "utf8").trim())
-  .replace("/*__TERRAIN__*/", () => fs.readFileSync(p("src/terrain.js"), "utf8"));
+  .replace("/*__TERRAIN__*/", () => fs.readFileSync(p("src/terrain.js"), "utf8"))
+  // d3、topojson 內嵌：學校或公司網路擋外部 CDN 時也能開（src/vendor/，ISC／BSD 授權）
+  .replace("/*__D3__*/", () => fs.readFileSync(p("src/vendor/d3.min.js"), "utf8"))
+  .replace("/*__TOPOJSON__*/", () => fs.readFileSync(p("src/vendor/topojson.min.js"), "utf8"));
 fs.writeFileSync(p("japan-terrain.html"), html);
 for (const f of ["relief.png", "relief_gray.png"]) fs.copyFileSync(p("src/data/" + f), p(f));
 fs.mkdirSync(p("voice"), { recursive: true });

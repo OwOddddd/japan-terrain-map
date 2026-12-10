@@ -2,3 +2,6 @@ japan-terrain.html
 *.xlsx
 .claude/
 .work/
+docs/
+/交接.md
+/開發紀錄.md
