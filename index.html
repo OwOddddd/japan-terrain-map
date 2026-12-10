@@ -9,31 +9,25 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
 <style>
 /* Layout: 寬螢幕（≥900px）＝左側欄＋右側全高地圖（側欄可收合）；中等寬度＝上方面板＋下方地圖；手機＝精簡標題列＋全幅地圖，選單在底部抽屜 */
+/* 介面固定淺色，和淺色的地圖一致（深色介面配淺色地圖會像兩塊拼起來）。
+   顏色只有一個色系：中性的米白與墨綠；地形分類的顏色只出現在地圖上，以及「已勾選」的項目 */
 :root {
-  --bg: #e9eee8;
-  --panel: #f8faf6;
-  --fg: #1e2a23;
-  --muted: #5c6b62;
-  --line: #cfd9cf;
-  --accent: #2c6a4c;
-  --accent-soft: #dcebe2;
+  --bg: #eceee9;
+  --panel: #fbfbf8;
+  --chip: #f0f2ee;
+  --chip-hover: #e5e9e3;
+  --fg: #1d2621;
+  --muted: #76817a;
+  --line: #e1e5df;
+  --accent: #24513d;
+  --accent-soft: #e2ece5;
   --on-accent: #ffffff;
   --danger: #b2402f;
-  --found: #1e2a23;
+  --found: #1d2621;
   --font-ui: "Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", "Meiryo", sans-serif;
-  --radius: 8px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #141b17; --panel: #1c2520; --fg: #e3ebe5; --muted: #9aaba0; --line: #33433a;
-    --accent: #7cc39c; --accent-soft: #24382d; --on-accent: #0f1a14; --danger: #e5826f; --found: #ffffff;
-    color-scheme: dark;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #141b17; --panel: #1c2520; --fg: #e3ebe5; --muted: #9aaba0; --line: #33433a;
-  --accent: #7cc39c; --accent-soft: #24382d; --on-accent: #0f1a14; --danger: #e5826f; --found: #ffffff;
-  color-scheme: dark;
+  --radius: 12px;
+  --shadow: 0 1px 2px rgba(29,38,33,.06), 0 4px 16px rgba(29,38,33,.06);
+  color-scheme: light;
 }
 html, body { height: 100%; }
 @supports (height: 100dvh) { body { height: 100dvh; } }
@@ -50,20 +44,21 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .panel {
-  background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
-  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px 16px; padding: 12px;
+  background: var(--panel); border-radius: var(--radius); box-shadow: var(--shadow);
+  display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px 16px; padding: 14px 16px;
 }
 .head { display: contents; }
-.panel h1 { font-size: 18px; margin: 0; font-weight: 700; letter-spacing: .04em; text-wrap: balance; grid-column: 1; grid-row: 1; }
-.panel h1 small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 6px; letter-spacing: 0; }
+.panel h1 { font-size: 21px; margin: 0; font-weight: 700; letter-spacing: .06em; text-wrap: balance; grid-column: 1; grid-row: 1; }
+.panel h1 small { font-size: 12px; font-weight: 400; color: var(--muted); margin-left: 8px; letter-spacing: .02em; }
 #btnExport { grid-column: 3; grid-row: 1; }
 .sheet { display: contents; }
 .sheet-head, .m-only, .w-only { display: none; }
 .search { grid-column: 2; grid-row: 1; position: relative; min-width: 0; max-width: 360px; justify-self: center; width: 100%; }
 .search input {
-  width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: 999px; background: var(--bg);
-  padding: 6px 14px; font-size: 13px;
+  width: 100%; box-sizing: border-box; border: 1px solid transparent; border-radius: 999px; background: var(--chip);
+  padding: 7px 14px; font-size: 13px; transition: background .15s, border-color .15s;
 }
+.search input:focus { background: #fff; border-color: var(--accent); outline: none; }
 .sugg {
   position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 30;
   background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: 0 8px 24px rgba(0,0,0,.18);
@@ -77,64 +72,79 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .lvrow { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .tabs, .items-head, .items, .fold, .vcredit { grid-column: 1 / -1; min-width: 0; }
-.vcredit { margin: 0; font-size: 11px; color: var(--muted); }
+.vcredit { margin: 0; font-size: 10.5px; color: var(--muted); opacity: .8; }
 .unoff { font-size: 11px; color: var(--muted); margin-left: -8px; }
 /* 可展開區塊（顯示設定、都道府縣、群組） */
-.fold { border-top: 1px dashed var(--line); padding-top: 8px; }
-.fold > summary { cursor: pointer; font-size: 13px; color: var(--muted); display: flex; align-items: baseline; gap: 8px; list-style: none; user-select: none; }
+.fold { border-top: 1px solid var(--line); padding-top: 10px; }
+.fold > summary { cursor: pointer; font-size: 13px; font-weight: 700; color: var(--fg); display: flex; align-items: baseline; gap: 8px; list-style: none; user-select: none; }
+.fold > summary small { font-weight: 400; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary::before { content: "▸"; font-size: 11px; }
 .fold[open] > summary::before { content: "▾"; }
-.fold > summary small { font-size: 12px; color: var(--fg); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
-.seg button { border: 0; background: transparent; padding: 4px 11px; font-size: 13px; }
-.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
-.lv-group { display: inline-flex; gap: 10px; padding: 3px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.fold > summary small { font-size: 12px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.seg { display: inline-flex; background: var(--chip); border-radius: 8px; padding: 2px; gap: 2px; }
+.seg button { border: 0; background: transparent; padding: 4px 11px; font-size: 13px; border-radius: 6px; color: var(--muted); transition: background .15s, color .15s; }
+.seg button[aria-pressed="true"] { background: #fff; color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(29,38,33,.14); }
+.lv-group { display: inline-flex; gap: 10px; padding: 4px 10px; background: var(--chip); border-radius: 8px; }
 .opt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; user-select: none; cursor: pointer; }
 .opt input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
 .opt.slider input { width: 110px; height: auto; }
 .opt.slider b { font-size: 12px; font-variant-numeric: tabular-nums; min-width: 3.2em; }
 .btn {
-  border: 1px solid var(--line); background: var(--panel); border-radius: 6px;
-  padding: 5px 12px; font-size: 13px;
+  border: 0; background: var(--chip); border-radius: 8px;
+  padding: 6px 12px; font-size: 13px; transition: background .15s;
 }
-.btn:hover { border-color: var(--accent); }
-.btn.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
-.btn.small { padding: 2px 9px; font-size: 12px; }
+.btn:hover { background: var(--chip-hover); }
+.btn.primary { background: var(--accent); color: var(--on-accent); font-weight: 700; }
+.btn.primary:hover { background: #1b3f2f; }
+.btn.small { padding: 3px 10px; font-size: 12px; background: transparent; color: var(--muted); }
+.btn.small:hover { background: var(--chip); color: var(--fg); }
+.btn.small.primary { background: var(--accent); color: var(--on-accent); }
 
-.tabs { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: thin; }
+/* 分類：平常是中性色，有勾選的分類才出現分類色的小點；目前分類用深色底 */
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; }
 .tab {
   flex: none; display: inline-flex; align-items: center; gap: 6px;
-  border: 1px solid var(--line); background: transparent; border-radius: 999px;
-  padding: 4px 11px 4px 9px; font-size: 13px; white-space: nowrap;
+  border: 0; background: var(--chip); border-radius: 999px;
+  padding: 5px 12px; font-size: 13px; white-space: nowrap; transition: background .15s, color .15s;
 }
-.tab .sw { width: 10px; height: 10px; border-radius: 3px; flex: none; }
-.tab .cnt { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
-.tab.has .cnt { color: var(--accent); font-weight: 700; }
-.tab[aria-selected="true"] { background: var(--accent-soft); border-color: var(--accent); font-weight: 700; }
+.tab:hover { background: var(--chip-hover); }
+.tab .sw { width: 7px; height: 7px; border-radius: 50%; flex: none; display: none; }
+.tab.has .sw { display: inline-block; }
+.tab .cnt { font-size: 10.5px; color: var(--muted); font-variant-numeric: tabular-nums; opacity: .8; }
+.tab.has .cnt { color: var(--fg); opacity: 1; }
+.tab[aria-selected="true"] { background: var(--fg); color: #fff; font-weight: 700; }
+.tab[aria-selected="true"] .cnt { color: rgba(255,255,255,.7); }
+.tab[aria-selected="true"] .sw { box-shadow: 0 0 0 1.5px #fff; }
 
-.items-head { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
-.items { display: flex; flex-wrap: wrap; gap: 6px; max-height: 108px; overflow-y: auto; padding: 3px; }
+.items-head { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); }
+.items-head #catTitle { font-size: 15px; font-weight: 700; color: var(--fg); margin-right: 4px; }
+.items-head #catTitle small { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+.items { display: flex; flex-wrap: wrap; gap: 6px; max-height: 112px; overflow-y: auto; padding: 2px; }
+/* 地形項目：沒有外框，靠底色與勾選記號區分；勾選時才用分類色 */
 .chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  border: 1px solid var(--line); border-radius: 6px; padding: 3px 9px 3px 7px; font-size: 13px;
-  background: transparent; user-select: none;
+  display: inline-flex; align-items: center; gap: 6px;
+  border: 0; border-radius: 8px; padding: 4px 10px 4px 8px; font-size: 13px;
+  background: var(--chip); user-select: none; transition: background .15s;
 }
+.chip:hover { background: var(--chip-hover); }
 .types { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 5px; font-size: 12px; color: var(--muted); }
-.types button { border: 1px dashed var(--line); background: transparent; border-radius: 999px; padding: 2px 9px; font-size: 12px; }
-.types button[aria-pressed="true"] { border-style: solid; border-color: var(--accent); background: var(--accent-soft); font-weight: 700; }
-.chip .box { width: 12px; height: 12px; border-radius: 3px; border: 1.5px solid var(--muted); flex: none; box-sizing: border-box; }
-.chip[aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 14%, transparent); }
+.types button { border: 0; background: transparent; border-radius: 999px; padding: 2px 9px; font-size: 12px; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); }
+.types button[aria-pressed="true"] { background: var(--accent-soft); color: var(--fg); font-weight: 700; box-shadow: none; }
+.chip .box { width: 13px; height: 13px; border-radius: 4px; border: 1.5px solid #b3bcb5; flex: none; box-sizing: border-box; display: grid; place-items: center; background: #fff; }
+.chip[aria-pressed="true"] { background: color-mix(in srgb, var(--c) 17%, #fff); font-weight: 700; }
 .chip[aria-pressed="true"] .box { background: var(--c); border-color: var(--c); }
-/* 搜尋結果提示：深色主題白框、淺色主題深色框 */
-.chip.found { outline: 3px solid var(--found); outline-offset: 1px; font-weight: 700; }
+.chip[aria-pressed="true"] .box::after { content: ""; width: 6px; height: 3px; border: solid #fff; border-width: 0 0 1.6px 1.6px; transform: translateY(-1px) rotate(-45deg); }
+/* 搜尋結果提示 */
+.chip.found { outline: 2px solid var(--found); outline-offset: 1px; font-weight: 700; }
 
 .prefs { display: flex; flex-direction: column; gap: 6px; padding-top: 8px; }
 .pref-list { display: flex; flex-wrap: wrap; gap: 4px; max-height: 90px; overflow-y: auto; }
-.pchip { border: 1px solid var(--line); background: transparent; border-radius: 999px; padding: 2px 9px; font-size: 12px; }
-.pchip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); font-weight: 700; }
+.pchip { border: 0; background: var(--chip); border-radius: 999px; padding: 3px 10px; font-size: 12px; }
+.pchip:hover { background: var(--chip-hover); }
+.pchip[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); font-weight: 700; }
 .groups { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; padding-top: 8px; }
-.group { display: inline-flex; align-items: stretch; border: 1px solid var(--accent); border-radius: 6px; overflow: hidden; }
+.group { display: inline-flex; align-items: stretch; background: var(--accent-soft); border-radius: 8px; overflow: hidden; }
 .group button { border: 0; background: transparent; padding: 3px 9px; font-size: 13px; }
 .group .apply:hover { background: var(--accent-soft); }
 .group .del { border-left: 1px solid var(--line); color: var(--muted); padding: 3px 7px; }
@@ -142,13 +152,13 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .groups .empty { color: var(--muted); font-size: 12px; }
 .groups form { display: inline-flex; gap: 6px; margin-left: auto; }
 .groups input[type="text"] {
-  border: 1px solid var(--line); border-radius: 6px; padding: 3px 8px; font-size: 13px;
-  background: var(--bg); width: 11em; min-width: 0;
+  border: 1px solid transparent; border-radius: 8px; padding: 4px 9px; font-size: 13px;
+  background: var(--chip); width: 11em; min-width: 0;
 }
 
 .map-wrap {
   flex: 1; min-height: 360px; position: relative;
-  border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: #d4e6ef;
+  border-radius: var(--radius); overflow: hidden; background: #d4e6ef; box-shadow: var(--shadow);
 }
 /* 手勢綁在不動的外框（.map-wrap）上；手勢進行中只移動 #mapLayer，避免手指座標隨圖層移動而回饋抖動 */
 .map-wrap { cursor: grab; touch-action: none; }
@@ -157,33 +167,62 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 #map { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
 .zoom { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
 .zoom button {
-  width: 32px; height: 32px; border-radius: 6px; border: 1px solid var(--line);
-  background: var(--panel); font-size: 16px; line-height: 1; padding: 0;
+  width: 34px; height: 34px; border-radius: 8px; border: 0;
+  background: rgba(255,255,255,.94); color: var(--fg); font-size: 17px; line-height: 1; padding: 0;
+  box-shadow: 0 1px 2px rgba(29,38,33,.12), 0 2px 8px rgba(29,38,33,.1); transition: background .15s;
 }
-.zoom button.fit { font-size: 11px; }
-.hint { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 70px); font-size: 11px; color: #33443a; background: rgba(255,255,255,.85); padding: 3px 8px; border-radius: 4px; pointer-events: none; }
-.note { position: absolute; left: 10px; bottom: 36px; max-width: calc(100% - 20px); font-size: 11px; color: #44564c; background: rgba(255,255,255,.7); padding: 2px 6px; border-radius: 4px; pointer-events: none; }
+.zoom button:hover { background: #fff; }
+.zoom button.fit { font-size: 11px; font-weight: 700; }
+.hint { position: absolute; left: 10px; top: 10px; max-width: calc(100% - 70px); font-size: 11px; color: #3c4a42; background: rgba(255,255,255,.88); padding: 3px 9px; border-radius: 999px; pointer-events: none; }
+.note { position: absolute; left: 10px; bottom: 36px; max-width: calc(100% - 20px); font-size: 10.5px; color: #4f5f56; background: rgba(255,255,255,.75); padding: 2px 8px; border-radius: 999px; pointer-events: none; }
+/* 第一次開啟時的說明 */
+.intro {
+  position: absolute; left: 50%; bottom: 64px; transform: translateX(-50%); z-index: 4; width: min(420px, calc(100% - 24px)); box-sizing: border-box;
+  display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.96); border-radius: 12px; padding: 12px 12px 12px 16px;
+  box-shadow: 0 4px 20px rgba(29,38,33,.16); font-size: 13px; line-height: 1.6; animation: rise .4s ease both;
+}
+.intro p { margin: 0; flex: 1; }
+.intro b { display: block; font-size: 14px; margin-bottom: 2px; }
+.intro button { border: 0; background: var(--chip); border-radius: 8px; padding: 4px 10px; font-size: 12px; flex: none; }
+@keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 #btnExpand { position: absolute; left: 10px; top: 10px; z-index: 5; }
 
 /* 測驗模式 */
+/* 測驗列：一次只問一件事。題目大字置中，進度與操作縮小放在下方 */
 .quizbar {
   position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 6;
   display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 8px;
-  background: var(--panel); border: 1px solid var(--line); border-radius: 999px; padding: 6px 8px 6px 14px;
-  box-shadow: 0 4px 16px rgba(0,0,0,.18); font-size: 13px; max-width: calc(100% - 110px);
+  background: rgba(255,255,255,.96); border-radius: 14px; padding: 8px 10px;
+  box-shadow: 0 4px 20px rgba(29,38,33,.16); font-size: 12px; max-width: calc(100% - 110px); color: var(--muted);
 }
-.quizbar b { font-variant-numeric: tabular-nums; }
-.quizbar.multi { border-radius: 14px; }
+.quizbar b { font-variant-numeric: tabular-nums; color: var(--fg); }
+.quizbar .qask { order: -1; color: var(--fg); }
+.qask.pop { animation: pop .35s ease; }
+@keyframes pop { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* 答完後的結果卡 */
+.qresult {
+  position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); z-index: 7; width: min(360px, calc(100% - 24px)); box-sizing: border-box;
+  background: #fff; border-radius: 16px; padding: 16px 18px; box-shadow: 0 8px 32px rgba(29,38,33,.22);
+  display: flex; flex-direction: column; gap: 10px; animation: rise .35s ease both; text-align: center;
+}
+.qresult .big { font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.qresult .big small { font-size: 14px; font-weight: 400; color: var(--muted); margin-left: 4px; }
+.qresult p { margin: 0; font-size: 13px; color: var(--muted); }
+.qresult .row { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+/* 選了新地形時，地名由北到南依序淡入 */
+.enter { animation: fadein .45s ease both; animation-delay: var(--d, 0ms); }
+@keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .enter, .intro, .qresult, .qask.pop { animation: none; } }
 .qdlg { display: flex; flex-direction: column; gap: 8px; max-width: 360px; }
 .qdlg h2 { margin: 0 0 4px; font-size: 16px; }
 .qdlg > .btn { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; padding: 8px 12px; }
 .qdlg small { color: var(--muted); font-size: 12px; }
 .hazlink { position: fixed; z-index: 40; background: var(--panel); color: var(--accent); border: 1px solid var(--line); border-radius: 6px; padding: 4px 9px; font-size: 12px; box-shadow: 0 4px 12px rgba(0,0,0,.15); text-decoration: none; }
-.qask { flex-basis: 100%; text-align: center; font-size: 15px; font-weight: 700; }
+.qask { flex-basis: 100%; text-align: center; font-size: 19px; font-weight: 700; letter-spacing: .02em; padding: 2px 0; }
 .qregions { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; flex-basis: 100%; }
 .qregions:empty { display: none; }
-.qregions button { font: inherit; font-size: 12px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: inherit; cursor: pointer; }
-.qregions button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: #fff; }
+.qregions button { font: inherit; font-size: 11.5px; padding: 2px 9px; border-radius: 999px; border: 0; background: var(--chip); color: var(--fg); cursor: pointer; }
+.qregions button[aria-pressed="true"] { background: var(--fg); color: #fff; }
 body.quiz .panel { pointer-events: none; opacity: .45; }
 body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; }
 .picker {
@@ -282,7 +321,12 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   /* 抽屜內容不可被壓縮，超出時由抽屜本身捲動 */
   .sheet > * { flex-shrink: 0; }
   .tabs { padding-bottom: 4px; touch-action: pan-x pan-y; }
-  .tab { padding: 6px 12px 6px 10px; font-size: 14px; }
+  .tab { padding: 6px 12px; font-size: 14px; }
+  /* 手機：清單平常收合，只顯示分類；點分類才展開該分類的項目，再點一次收合 */
+  .sheet.list-closed .items-head, .sheet.list-closed .items, .sheet.list-closed .types { display: none; }
+  .sheet.list-closed .tab[aria-selected="true"] { background: var(--chip); color: inherit; font-weight: 400; }
+  .sheet.list-closed .tab[aria-selected="true"] .cnt { color: var(--muted); }
+  .intro { bottom: 56px; }
   .items { max-height: none; overflow: visible; gap: 8px; }
   .pref-list { max-height: none; overflow: visible; gap: 6px; }
   .pchip { padding: 5px 11px; font-size: 13px; }
@@ -394,6 +438,16 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     <button class="btn small" id="qSave" type="button" data-t="quizSave"></button>
     <button class="btn small" id="qExit" type="button" data-t="quizExit"></button>
   </div>
+  <div class="qresult" id="qResult" hidden role="status">
+    <div class="big" id="qrScore"></div>
+    <p id="qrMsg"></p>
+    <div class="row">
+      <button class="btn primary" type="button" id="qrRetry" data-t="qrRetry"></button>
+      <button class="btn" type="button" id="qrSelect" data-t="qrSelect"></button>
+      <button class="btn" type="button" id="qrClose" data-t="close"></button>
+    </div>
+  </div>
+  <div class="intro" id="intro" hidden><p><b data-t="introT"></b><span data-t="introD"></span></p><button type="button" id="introClose" data-t="introOk"></button></div>
   <div class="note" data-t="note"></div>
   <div class="hint" id="dcHint" hidden data-t="hint"></div>
 </div>
@@ -1164,6 +1218,9 @@ const I18N = {
     done: "完了", levels: "表示する範囲", lv1: "基本", lv2: "標準", lv3: "発展", names: "地名を表示", kana: "ふりがな", pref: "県境",
     clear: "すべて解除", cats: "地形の分類", all: "すべて選択", none: "選択を解除", groups: "グループ",
     groupName: "グループ名", saveGroup: "今の選択を保存", zoomIn: "拡大", zoomOut: "縮小", zoomAll: "全体",
+    wheelHint: "地図の拡大・縮小は Ctrl＋ホイール、または右上のボタンで",
+    introT: "まずは主な山脈・平野・川を表示しています", introD: "分類を選んで地形を追加・削除できます。地名をタップすると読み上げます。覚えたら「テスト」で確認しましょう。", introOk: "OK",
+    qrAll: "全問正解です", qrWrong: (n) => `${n} 問まちがえました。地図に赤く表示されています`, qrRetry: "まちがえた所だけもう一度", qrSelect: "まちがえた地形を地図に表示",
     note: "範囲・位置は学習用の概略です", hint: "重なる地名は非表示です。拡大すると表示されます",
     saveHelp: "画像を右クリック（スマホは長押し）して保存してください。", close: "閉じる",
     credit: "出典：地球地図日本・地名集日本（国土地理院）", credit2: "国土数値情報 河川・湖沼・土地分類メッシュ（国土交通省）を加工して作成", mapLabel: "日本地形マップ",
@@ -1218,6 +1275,9 @@ const I18N = {
     done: "完成", levels: "顯示範圍", lv1: "主要", lv2: "次要1", lv3: "次要2", names: "顯示名稱", kana: "振假名", pref: "縣界",
     clear: "全部清除", cats: "地形分類", all: "本類全選", none: "本類取消", groups: "群組",
     groupName: "群組名稱", saveGroup: "儲存目前勾選", zoomIn: "放大", zoomOut: "縮小", zoomAll: "全域",
+    wheelHint: "縮放地圖請用 Ctrl＋滾輪，或右上角的按鈕",
+    introT: "目前顯示主要的山脈、平野與河川", introD: "選擇分類即可增減地形，點地名可聽讀音。記熟後可用「測驗」確認。", introOk: "知道了",
+    qrAll: "全部答對", qrWrong: (n) => `答錯 ${n} 題，已在地圖上以紅色標示`, qrRetry: "只重考答錯的", qrSelect: "在地圖上顯示答錯的地形",
     note: "範圍與位置為學習用概略圖", hint: "部分地名重疊已隱藏，放大即可顯示",
     saveHelp: "在圖片上按右鍵（手機長按）即可另存。", close: "關閉",
     credit: "出處：地球地圖日本・地名集日本（國土地理院）", credit2: "國土數值情報 河川・湖沼・土地分類網格（國土交通省）經加工製作", mapLabel: "日本地形地圖",
@@ -1366,6 +1426,8 @@ const DEF_MORE = ["volcano:富士山", "volcano:阿蘇山", "volcano:桜島", "p
 const DEFAULT_SEL = window.innerWidth <= 640 ? DEF_RANGES : [...DEF_RANGES, ...DEF_MORE];
 const MODES = ["simple", "detail"];
 const oldMode = LS.get("mode", "");
+// 第一次開啟（沒有存過勾選、也不是分享連結）：顯示說明卡
+const FIRST_VISIT = LS.get("sel", null) == null && !/^#s[12]\./.test(location.hash);
 const state = {
   sel: new Set((LS.get("sel", null) || DEFAULT_SEL).filter((id) => ITEM.has(id))),
   cat: LS.get("cat", CATS[0].id),
@@ -1458,30 +1520,61 @@ const quizKey = (it) => (quiz.mode === "type" ? it.t : it.id);
 const quizRight = (it) => quiz.answers.get(it.id) === quizKey(it);
 // 拖曳、縮放手勢進行中只對整張 SVG 套 CSS transform（由 GPU 處理，不重繪向量），手勢結束才套用真正的座標並重排地名
 let gestureBase = null;
-function applyTransform() { zoomG.attr("transform", transform); placeLabels(); }
+function applyTransform() { zoomG.attr("transform", transform); updateHatch(); placeLabels(); }
+// 手勢進行中整個圖層被 CSS 放大縮小，地名、符號、引線、圖例、出處會跟著變大變小。
+// 每一格反向縮放回原本大小：地名以自己的錨點為中心縮放 1/s（等於跟著錨點移動、字級不變），圖例與出處固定在畫面上。
+function gestureFrame(s, tx, ty) {
+  const inv = 1 / s;
+  const about = (x, y) => `translate(${x * (1 - inv)},${y * (1 - inv)}) scale(${inv})`;
+  for (const l of labels) {
+    const a = l.ga || (l.ga = gestureBase.apply(l.anchor || l.p));
+    if (l.tr) l.g.attr("transform", `${about(a[0], a[1])} translate(${l.tr})`);
+    if (l.leader) l.leader.attr("transform", about(a[0], a[1]));
+    if (l.mk) { const p = l.gp || (l.gp = gestureBase.apply(l.p)); l.mk.attr("transform", `translate(${p}) scale(${inv})`); }
+  }
+  for (const pt of plateTexts) { const p = gestureBase.apply(pt.p); pt.t.attr("transform", about(p[0], p[1])); }
+  svg.selectAll("#legend,#fixed").attr("transform", `translate(${-tx * inv},${-ty * inv}) scale(${inv})`);
+}
+function endGestureFrame() {
+  for (const l of labels) { l.ga = l.gp = null; if (l.leader) l.leader.attr("transform", null); }
+  for (const pt of plateTexts) pt.t.attr("transform", null);
+  svg.selectAll("#legend,#fixed").attr("transform", null);
+}
 const layer = document.getElementById("mapLayer");
 const zsel = d3.select(wrap);
+// 頁面本身需要捲動時（中等寬度：面板在上、地圖在下），一般滾輪留給頁面捲動，Ctrl＋滾輪才縮放地圖
+const pageScrolls = () => document.scrollingElement.scrollHeight > window.innerHeight + 2;
+let wheelHinted = false;
 const zoom = d3.zoom().scaleExtent([0.3, 14])
-  .filter((e) => (!e.ctrlKey || e.type === "wheel") && !e.button && !e.target.closest(".zoom,.quizbar,#btnExpand"))
+  .filter((e) => {
+    if (e.target.closest(".zoom,.quizbar,.qresult,#btnExpand")) return false;
+    if (e.type === "wheel") {
+      if (!e.ctrlKey && pageScrolls()) { if (!wheelHinted) { wheelHinted = true; toast(T("wheelHint")); } return false; }
+      return true;
+    }
+    return !e.ctrlKey && !e.button;
+  })
   .on("start", (e) => { if (e.sourceEvent) gestureBase = transform; })
   .on("zoom", (e) => {
     transform = e.transform;
     if (gestureBase) {
-      const s = transform.k / gestureBase.k;
-      layer.style.transform = `translate(${transform.x - s * gestureBase.x}px,${transform.y - s * gestureBase.y}px) scale(${s})`;
+      const s = transform.k / gestureBase.k, tx = transform.x - s * gestureBase.x, ty = transform.y - s * gestureBase.y;
+      layer.style.transform = `translate(${tx}px,${ty}px) scale(${s})`;
+      gestureFrame(s, tx, ty);
       return;
     }
     applyTransform();
   })
   .on("end", () => {
-    if (gestureBase) { gestureBase = null; layer.style.transform = ""; applyTransform(); }
+    if (gestureBase) { gestureBase = null; layer.style.transform = ""; endGestureFrame(); applyTransform(); }
     declutter();
   });
 
 // 重疊的地名先隱藏（主要項目先保留），放大後自動顯示；白地圖與測驗時全部顯示
 function declutter() {
   const allowHide = !quiz.on && !blankMode;
-  const kept = [];
+  // 圖例、縮放鈕、出處所在的位置也當成已被占用，地名不要放到它們底下
+  const kept = blankMode ? [] : reservedRects();
   let hidden = 0;
   const order = labels.map((l, i) => i).sort((a, b) => labels[a].lv - labels[b].lv || a - b);
   for (const i of order) {
@@ -1492,15 +1585,15 @@ function declutter() {
     let pick = null;
     if (cs.length === 1) pick = free[0];
     else {
-      // 優先選完全在畫面內的位置，其次不蓋到其他範圍；都會蓋到時選蓋得最少的
+      // 只考慮完全在畫面內的位置；沒有時先隱藏（放大後再顯示），避免地名被切掉一半
       const vis = free.filter((c) => inView(c.r));
-      // 沒有完全在畫面內的空位時先隱藏（放大後再顯示），避免地名被切掉一半
       if (vis.length) free = vis; else if (allowHide) free = [];
-      let bestN = Infinity;
+      // 評分：蓋到其他範圍越少越好，離錨點越近越好（避免地名飄到遠處）；
+      // 上一次的位置仍然可用時加分，縮放時地名才不會在左右上下之間跳來跳去
+      let best = Infinity;
       for (const c of free.length ? free : cs) {
-        const n = coverOthers(l, c.r);
-        if (n < bestN) { bestN = n; pick = c; }
-        if (!n) break;
+        const sc = coverOthers(l, c.r) * 2 + candDist(c) / 3 - (c.key === l.key ? 2.5 : 0);
+        if (sc < best) { best = sc; pick = c; }
       }
       if (!free.length && allowHide) pick = null;
     }
@@ -1514,6 +1607,15 @@ function declutter() {
   $("dcHint").hidden = !hidden;
 }
 
+function reservedRects() {
+  const out = [], box = (el) => { const r = el.getBoundingClientRect(), w0 = wrap.getBoundingClientRect(); return r.width ? { x0: r.left - w0.left, y0: r.top - w0.top, x1: r.right - w0.left, y1: r.bottom - w0.top } : null; };
+  const lg = svg.select("#legend").node(), fx = svg.select("#fixed").node();
+  for (const el of [lg, fx, document.querySelector("#mapWrap .zoom"), document.querySelector("#mapWrap .note"), $("quizBar"), $("qResult"), $("intro")]) {
+    if (!el || el.hidden) continue;
+    const r = box(el); if (r) out.push(r);
+  }
+  return out;
+}
 // opt：{w, h, fit, offscreen}；offscreen＝A4 版面用的畫面外 SVG（不綁縮放、不畫出處，出處改放在頁尾）
 function buildBase(opt = {}) {
   W = opt.w || wrap.clientWidth; H = opt.h || wrap.clientHeight;
@@ -1532,6 +1634,15 @@ function buildBase(opt = {}) {
   pat("pat-range", 22, 16, (q) => q.append("path").attr("d", "M5,12L10,5L15,12").attr("fill", "none").attr("stroke", "#555").attr("stroke-width", 0.8));
   pat("pat-lake", 10, 7, (q) => q.append("path").attr("d", "M1,3.5H9").attr("stroke", "#777").attr("stroke-width", 0.6));
   pat("pat-fault", 18, 18, (q) => q.append("circle").attr("cx", 9).attr("cy", 9).attr("r", 1.3).attr("fill", "#777"));
+  // 起伏圖上的範圍：用類別色的斜線取代整片填色，底下的標高色才看得到，也不會和平野的綠、山地的棕混在一起
+  // 斜線方向依類別錯開；縮放時 updateHatch() 讓間距維持固定的螢幕像素
+  for (const [id, ang] of [["range", 45], ["plain", -45], ["plateau", 0], ["basin", 90]]) {
+    const c = CATS.find((q) => q.id === id).color, dk = d3.color(c).darker(0.8).formatHex();
+    const p = defs.append("pattern").attr("id", "hatch-" + id).attr("class", "hatch").attr("width", 7).attr("height", 7)
+      .attr("patternUnits", "userSpaceOnUse").attr("data-ang", ang);
+    p.append("rect").attr("width", 7).attr("height", 7).attr("fill", c).attr("fill-opacity", .18);
+    p.append("path").attr("d", "M0,3.5H7").attr("stroke", dk).attr("stroke-width", 1.6).attr("stroke-opacity", .9);
+  }
   svg.append("rect").attr("class", "sea").attr("width", W).attr("height", H);
   zoomG = svg.append("g");
   zoomG.append("path").attr("class", "land").attr("d", path(land));
@@ -1555,17 +1666,21 @@ function buildBase(opt = {}) {
   markG = labelG.append("g").attr("id", "marks");
   svg.append("g").attr("id", "legend");
   if (opt.offscreen) return;
-  const cfs = W < 500 ? 8.5 : 10;
-  svg.append("text").attr("class", "credit credit3").attr("x", W - 8).attr("y", H - 8 - cfs * 2.7).attr("text-anchor", "end")
+  const cfs = W < 500 ? 8.5 : 10, fixed = svg.append("g").attr("id", "fixed");
+  fixed.append("text").attr("class", "credit credit3").attr("x", W - 8).attr("y", H - 8 - cfs * 2.7).attr("text-anchor", "end")
     .attr("font-size", cfs).text("");
-  svg.append("text").attr("class", "credit").attr("x", W - 8).attr("y", H - 8 - cfs * 1.35).attr("text-anchor", "end")
+  fixed.append("text").attr("class", "credit").attr("x", W - 8).attr("y", H - 8 - cfs * 1.35).attr("text-anchor", "end")
     .attr("font-size", cfs).text(T("credit"));
-  svg.append("text").attr("class", "credit credit2").attr("x", W - 8).attr("y", H - 8).attr("text-anchor", "end")
+  fixed.append("text").attr("class", "credit credit2").attr("x", W - 8).attr("y", H - 8).attr("text-anchor", "end")
     .attr("font-size", cfs).text(T("credit2"));
   zsel.call(zoom).on("dblclick.zoom", null);
   zsel.call(zoom.transform, transform);
 }
 
+function updateHatch() {
+  const k = transform.k;
+  svg.selectAll("pattern.hatch").each(function () { this.setAttribute("patternTransform", `scale(${1 / k}) rotate(${this.dataset.ang})`); });
+}
 function pxPerKm(lonlat) {
   const a = projection(lonlat), b = projection([lonlat[0], lonlat[1] + 1]);
   return Math.hypot(b[0] - a[0], b[1] - a[1]) / 111.32;
@@ -1574,8 +1689,11 @@ function pxPerKm(lonlat) {
 // 起伏圖開啟時，地形範圍（面、帶、湖）依滑桿調整不透明度；河川線、縣界、地名不受影響
 function applyOpacity() {
   if (!zoomG) return;
-  const op = state.relief && RELIEF && !inkMode ? state.opacity / 100 : 1;
-  for (const id of ["#areas", "#bands", "#lakes"]) zoomG.select(id).attr("opacity", op);
+  const on = state.relief && RELIEF && !inkMode, s = state.opacity / 100;
+  // 範圍已改成斜線，底下的起伏圖本來就看得到，所以斜線不必太淡：0% 隱藏，50% 約 0.65，100% 不透明
+  const hatchOp = on ? (s ? 0.3 + 0.7 * s : 0) : 1;
+  zoomG.select("#areas").attr("opacity", hatchOp); zoomG.select("#bands").attr("opacity", hatchOp);
+  zoomG.select("#lakes").attr("opacity", on ? s : 1);
 }
 // 白地圖的圖例：編號外形＋花紋（列印配色）或顏色，只列出這一頁有用到的範圍類地形
 function drawBlankLegend(g) {
@@ -1599,8 +1717,21 @@ function drawLegend() {
   const g = svg.select("#legend"); g.selectAll("*").remove();
   if (blankMode) drawBlankLegend(g);
   if (inkMode || !state.relief || !RELIEF) return;
+  const stops = state.relief === "gray" ? RELIEF.grayStops : RELIEF.stops;
+  if (!blankMode) {
+    // 平常畫面：橫條圖例放左上（日本海一側，原本放左下會蓋住九州）
+    const n = stops.length, cw = W < 500 ? 14 : 16, x = 12, y = 44, bw = n * cw;
+    g.append("rect").attr("x", x - 6).attr("y", y - 6).attr("width", bw + 12).attr("height", 44).attr("rx", 6).attr("fill", "#fff").attr("fill-opacity", .88);
+    g.append("text").attr("x", x).attr("y", y + 7).attr("font-weight", 700).text(T("legend"));
+    stops.forEach(([m, col], i) => {
+      g.append("rect").attr("x", x + i * cw).attr("y", y + 12).attr("width", cw).attr("height", 9).attr("fill", col);
+      if (i % 2 === 0 || i === n - 1) g.append("text").attr("x", x + i * cw + (i === n - 1 ? cw : 0)).attr("y", y + 32)
+        .attr("text-anchor", i === 0 ? "start" : i === n - 1 ? "end" : "middle").attr("font-size", 9).text(m === 3000 ? "3000+" : String(m));
+    });
+    return;
+  }
   // 白地圖時左下是類別圖例，標高圖例移到右下
-  const stops = state.relief === "gray" ? RELIEF.grayStops : RELIEF.stops, x = blankMode ? W - 96 : 12, y0 = H - 80 - stops.length * 14, w = 14, h = 14;
+  const x = W - 96, y0 = H - 80 - stops.length * 14, w = 14, h = 14;
   g.append("rect").attr("x", x - 6).attr("y", y0 - 22).attr("width", 92).attr("height", stops.length * h + 30)
     .attr("rx", 6).attr("fill", "#fff").attr("fill-opacity", .85);
   g.append("text").attr("x", x).attr("y", y0 - 8).attr("font-weight", 700).text(T("legend"));
@@ -1671,6 +1802,7 @@ function drawFeatures() {
       const geom = geomOf(it);
       const k = cat.kind;
       const PAT = { plain: "plain", plateau: "plateau", basin: "basin", range: "range" }[cat.id];
+      const before = [areas, bands, lines, lakes].map((g) => g.node().childElementCount);
       const shape = SHAPED(it);
       if (shape === "area") {
         // 代表地形等的範圍：淡色填色＋外框（列印配色：白底虛線框）
@@ -1703,6 +1835,14 @@ function drawFeatures() {
       } else if (inkMode && k === "fault" && it.p) {
         areas.append("path").attr("d", path(geom)).attr("fill", "url(#pat-fault)").attr("stroke", "#333").attr("stroke-width", 1)
           .attr("stroke-dasharray", "3 3").attr("vector-effect", "non-scaling-stroke");
+      } else if (relief && (k === "area" || (k === "band" && preciseOf(it))) && PAT) {
+        // 起伏圖上：斜線＋類別色外框
+        areas.append("path").attr("d", path(geom)).attr("fill", `url(#hatch-${PAT})`)
+          .attr("stroke", d3.color(cat.color).darker(0.9).formatHex()).attr("stroke-width", 1.8).attr("vector-effect", "non-scaling-stroke");
+      } else if (relief && k === "band") {
+        const mid = it.s[Math.floor(it.s.length / 2)];
+        bands.append("path").attr("d", path(geom)).attr("fill", "none").attr("stroke", "url(#hatch-range)")
+          .attr("stroke-width", it.w * pxPerKm(mid)).attr("stroke-linecap", "round").attr("stroke-linejoin", "round");
       } else if (k === "area" && preciseOf(it)) {
         areas.append("path").attr("d", path(geom)).attr("fill", shadeOf(it)).attr("fill-opacity", .6)
           .attr("stroke", d3.color(cat.color).darker(1.3).formatHex()).attr("stroke-width", 1.1).attr("vector-effect", "non-scaling-stroke");
@@ -1746,7 +1886,10 @@ function drawFeatures() {
         // 精緻版、湖泊、沒有指定位置的範圍：用範圍內離邊界最遠的點當錨點，地名一定落在自己的範圍裡
         if (preciseOf(it) || k === "lake" || shape === "area" || !it.l) anchor = projection.invert(polylabel(largestPoly(polys)));
       }
-      entries.push({ it, cat, k, geom, isRegion, polys, lonlat: anchor || labelPoint(it, geom) });
+      // 這個地形畫出的範圍、線條（淡入動畫用）
+      const els = [];
+      [areas, bands, lines, lakes].forEach((g, j) => { const ch = g.node().children; for (let q = before[j]; q < ch.length; q++) els.push(ch[q]); });
+      entries.push({ it, cat, k, geom, isRegion, polys, els, lonlat: anchor || labelPoint(it, geom) });
     }
   }
   // 白地圖：依類別順序、同類由北到南編號
@@ -1775,6 +1918,25 @@ function drawFeatures() {
   if (quiz.on && quiz.mode === "place") quiz.hits = entries.map((e) => ({ it: e.it, ...hitShape(e) }));
   placeLabels();
   declutter();
+  animateNew(entries);
+}
+// 新出現的地形（剛勾選、第一次開啟、測驗結束）：範圍與地名由北到南依序淡入。
+// 只動透明度，不動位置與大小，所以不影響地名的擺放與避讓
+let prevIds = new Set();
+function animateNew(entries) {
+  const cur = new Set(entries.map((e) => e.it.id));
+  const fresh = !blankMode && !quiz.on && !matchMedia("(prefers-reduced-motion: reduce)").matches
+    ? entries.map((e, i) => ({ e, l: labels[i] })).filter((x) => !prevIds.has(x.e.it.id)) : [];
+  if (!blankMode) prevIds = cur;
+  if (!fresh.length || fresh.length > 120) return;
+  fresh.sort((a, b) => a.l.p[1] - b.l.p[1]);
+  const step = Math.min(70, 900 / fresh.length);
+  fresh.forEach(({ e, l }, r) => {
+    for (const el of [l.g.node(), l.mk && l.mk.node(), l.leader && l.leader.node(), ...e.els]) {
+      if (!el) continue;
+      el.classList.add("enter"); el.style.setProperty("--d", Math.round(r * step) + "ms");
+    }
+  });
 }
 // 位置題：每個地形可點選的形狀（基準座標）
 function hitShape(e) {
@@ -1990,10 +2152,10 @@ function baseCandidates(l) {
   if (l.polys) {
     const c = center();
     if (rectInside(l.polys, c.r)) return [c];
-    // 放不進去：在錨點周圍 8 個方向、3 種距離找位置，之後用引線連回錨點
+    // 放不進去：在錨點周圍 8 個方向、4 種距離找位置，之後用引線連回錨點
     const ax = t.applyX(l.p[0]), ay = t.applyY(l.p[1]), out = [];
     const dirs = [[1, 0], [-1, 0], [0, -1], [0, 1], [1, -1], [-1, -1], [1, 1], [-1, 1]];
-    for (const d of [8, 17, 26]) dirs.forEach(([ux, uy], i) => {
+    for (const d of [3, 9, 17, 26]) dirs.forEach(([ux, uy], i) => {
       const cx = ax + ux * (bb.w / 2 + d), cy = ay + uy * (bb.h / 2 + d * 0.8);
       out.push(at("o" + d + "_" + i, cx - bb.w / 2, cy - bb.h / 2));
     });
@@ -2011,6 +2173,11 @@ function baseCandidates(l) {
     return [at("r", c[0] + nx * d - bb.w / 2, c[1] + ny * d - bb.h / 2), at("l", c[0] - nx * d - bb.w / 2, c[1] - ny * d - bb.h / 2)];
   }
   return [center()];
+}
+// 候選位置離錨點的距離（px）：c＝置中、r/l＝山脈帶兩側、o{d}_{i}＝外側、o{d}b{i}＝白地圖・測驗的外圍
+function candDist(c) {
+  const m = /^o(\d+)(b?)/.exec(c.key);
+  return m ? +m[1] + (m[2] ? 30 : 0) : 0;
 }
 const hitRect = (a, b) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
 // 地名外框上的 9 個取樣點（換回基準座標）
@@ -2054,14 +2221,17 @@ function hitObstacle(r, ob) {
 function moveLabel(l, c) {
   l.key = c.key;
   if (l.mk) l.mk.attr("transform", `translate(${transform.applyX(l.p[0])},${transform.applyY(l.p[1])})`);
-  l.g.attr("transform", `translate(${c.r.x0 - l.bb.x},${c.r.y0 - l.bb.y})`);
+  l.tr = `${c.r.x0 - l.bb.x},${c.r.y0 - l.bb.y}`;
+  l.g.attr("transform", `translate(${l.tr})`);
   // 範圍外的地名：畫一條引線連到範圍內的錨點（白地圖的點狀・山脈帶圈號移開時也畫引線，但不加圓點）
   if (!l.polys && !blankMode && !quiz.on && !l.lo) return;
   if (!l.leader) l.leader = leaderG.append("g").attr("class", "ldr");
   if (c.key[0] !== "o") { l.leader.attr("display", "none"); return; }
   const A = l.anchor || l.p, ax = transform.applyX(A[0]), ay = transform.applyY(A[1]), r = c.r;
   const ex = Math.max(r.x0, Math.min(ax, r.x1)), ey = Math.max(r.y0, Math.min(ay, r.y1));
+  // 引線底下墊一條白線，疊在起伏圖上也看得清楚
   l.leader.attr("display", null).html(
+    `<line x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}" stroke="#fff" stroke-width="3.2" stroke-opacity=".85" stroke-linecap="round"/>` +
     `<line x1="${ex}" y1="${ey}" x2="${ax}" y2="${ay}" stroke="#2b2622" stroke-width="1.3" stroke-opacity=".9"/>` +
     (l.polys ? `<circle cx="${ax}" cy="${ay}" r="3" fill="#2b2622" stroke="#fff" stroke-width="1"/>` : ""));
 }
@@ -2197,7 +2367,11 @@ function renderTabs() {
     b.innerHTML = `<span class="sw"></span><span></span><span class="cnt">${n}/${vis.length}</span>`;
     b.querySelector(".sw").style.background = cat.color;
     b.children[1].textContent = catLabel(cat);
-    b.onclick = () => { state.cat = cat.id; state.found = null; persist(); renderTabs(); renderItems(); };
+    b.onclick = () => {
+      // 手機：點目前展開中的分類＝收合；點其他分類＝展開
+      listOpen = !(cat.id === state.cat && listOpen);
+      state.cat = cat.id; state.found = null; persist(); renderTabs(); renderItems();
+    };
     tabs.appendChild(b);
   }
 }
@@ -2217,11 +2391,15 @@ function renderTypes(cat, vis) {
     box.appendChild(b);
   }
 }
+// 手機的清單展開狀態（電腦版一律展開，CSS 只在窄畫面套用收合）
+let listOpen = false;
 function renderItems() {
   const cat = CATS.find((c) => c.id === state.cat);
   const vis = shownItems(cat);
+  $("sheet").classList.toggle("list-closed", !listOpen);
   renderTypes(cat, vis);
-  $("catTitle").textContent = `${catLabel(cat)}（${vis.length}）`;
+  const ct = $("catTitle"); ct.textContent = catLabel(cat);
+  const cs = document.createElement("small"); cs.textContent = vis.length; ct.appendChild(cs);
   const box = $("items"); box.textContent = "";
   for (const it of vis) {
     const b = document.createElement("button");
@@ -2355,7 +2533,7 @@ function renderSugg() {
 function gotoItem(it) {
   // 跳到該地形的類別並加粗外框提示（不自動勾選）；被等級篩選藏起來時，自動打開該等級
   if (!shown(it)) { state["lv" + it.lv] = true; for (const [id, k] of LV_BOX) $(id).checked = state[k]; }
-  state.cat = it.cat.id; state.found = it.id;
+  state.cat = it.cat.id; state.found = it.id; listOpen = true;
   $("q").value = nameOf(it); $("sugg").hidden = true;
   persist(); renderTabs(); renderItems(); drawFeatures();
   const chip = document.querySelector("#items .chip.found");
@@ -2881,7 +3059,8 @@ function renderQuizBar() {
   // 位置題：顯示目前要找的地名
   const ask = $("qAsk"), q = quiz.mode === "place" && !quiz.graded ? quizNext() : null;
   ask.hidden = quiz.mode !== "place" || quiz.graded;
-  ask.textContent = q ? T("placeAsk", nameOf(ITEM.get(q))) : T(quiz.answers.size < quiz.ids.length ? "placeOther" : "placeDone");
+  const txt = q ? T("placeAsk", nameOf(ITEM.get(q))) : T(quiz.answers.size < quiz.ids.length ? "placeOther" : "placeDone");
+  if (ask.textContent !== txt) { ask.textContent = txt; ask.classList.remove("pop"); void ask.offsetWidth; ask.classList.add("pop"); }
   // 地方分頁：每個地方顯示已作答數／題數（評分後顯示答對數）
   const box = $("qRegions"); box.textContent = "";
   $("quizBar").classList.toggle("multi", quiz.regions.length > 1);
@@ -2910,9 +3089,10 @@ function openQuizDlg() {
   $("qmType").disabled = sel.filter((it) => it.t).length < 2;
   setSheet(false); $("quizDlg").hidden = false;
 }
-function startQuiz(mode) {
-  $("quizDlg").hidden = true;
-  const ids = ITEM_LIST.filter((it) => state.sel.has(it.id) && shown(it) && (mode !== "type" || it.t)).map((it) => it.id);
+// only：只考這些地形（「まちがえた所だけもう一度」）
+function startQuiz(mode, only = null) {
+  $("quizDlg").hidden = true; $("qResult").hidden = true; $("intro").hidden = true;
+  const ids = only || ITEM_LIST.filter((it) => state.sel.has(it.id) && shown(it) && (mode !== "type" || it.t)).map((it) => it.id);
   if (ids.length < 2) { toast(T("quizNeed")); return; }
   quiz.on = true; quiz.mode = mode; quiz.graded = false; quiz.ids = ids; quiz.answers = new Map();
   quiz.pool = d3.shuffle(ids.slice());
@@ -2925,6 +3105,7 @@ function startQuiz(mode) {
 }
 function exitQuiz() {
   quiz.on = false; quiz.mode = "name"; quiz.graded = false; quiz.answers = new Map(); quiz.regions = []; quiz.region = null; quiz.hits = [];
+  $("qResult").hidden = true;
   closePicker(); renderQuizBar(); drawFeatures();
 }
 function closePicker() { $("picker").hidden = true; svg.selectAll(".qbox.active").classed("active", false); }
@@ -2974,7 +3155,28 @@ $("map").addEventListener("click", (e) => {
   toast(hit && hit.id === q ? T("placeRight") : T("placeWrong", nameOf(ITEM.get(q))));
   renderQuizBar(); drawFeatures();
 });
-$("qCheck").onclick = () => { quiz.graded = true; closePicker(); renderQuizBar(); drawFeatures(); };
+// 答案合わせ：地圖上標出對錯，並顯示結果卡（可只重考答錯的，或把答錯的地形留在地圖上複習）
+const quizWrong = () => quiz.ids.filter((id) => !quizRight(ITEM.get(id)));
+$("qCheck").onclick = () => {
+  quiz.graded = true; closePicker(); renderQuizBar(); drawFeatures();
+  const total = quiz.ids.length, wrong = quizWrong(), c = total - wrong.length;
+  $("qrScore").textContent = `${c} / ${total}`;
+  const sm = document.createElement("small"); sm.textContent = state.lang === "zh" ? `${Math.round((c / total) * 100)} 分` : `${Math.round((c / total) * 100)} 点`; $("qrScore").appendChild(sm);
+  $("qrMsg").textContent = wrong.length ? T("qrWrong", wrong.length) : T("qrAll");
+  // 測驗至少要 2 題，只錯 1 題時不顯示重考按鈕
+  $("qrRetry").hidden = wrong.length < 2;
+  $("qrSelect").hidden = !wrong.length;
+  $("qResult").hidden = false;
+  declutter();
+};
+$("qrRetry").onclick = () => startQuiz(quiz.mode, quizWrong());
+$("qrSelect").onclick = () => {
+  const wrong = quizWrong();
+  exitQuiz();
+  state.sel = new Set(wrong); state.prefs.clear(); renderPrefs(); changed();
+  zoomToGeom({ type: "FeatureCollection", features: wrong.map((id) => ITEM.get(id)).map((it) => geomOf(it) || (it.c ? { type: "Point", coordinates: it.c } : null)).filter(Boolean).map((g) => ({ type: "Feature", geometry: g })) });
+};
+$("qrClose").onclick = () => { $("qResult").hidden = true; declutter(); };
 let exitArmed = null;
 $("qExit").onclick = () => {
   // 誤觸保護：按兩次才退出
@@ -3076,6 +3278,8 @@ for (const [id, L] of [["langJa", "ja"], ["langZh", "zh"]]) {
 }
 setCollapsed(LS.get("collapsed", false) === true);
 applyLang(); renderTabs(); renderItems(); renderPrefs(); renderGroups();
+$("intro").hidden = !FIRST_VISIT;
+$("introClose").onclick = () => { $("intro").hidden = true; declutter(); };
 document.fonts && document.fonts.ready.then(() => { if (lastSize) drawFeatures(); });
 </script>
 
