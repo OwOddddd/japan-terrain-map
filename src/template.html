@@ -81,6 +81,20 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .seg { display: inline-flex; background: var(--chip); border-radius: 8px; padding: 2px; gap: 2px; }
 .seg button { border: 0; background: transparent; padding: 4px 11px; font-size: 13px; border-radius: 6px; color: var(--muted); transition: background .15s, color .15s; }
 .seg button[aria-pressed="true"] { background: #fff; color: var(--fg); font-weight: 700; box-shadow: 0 1px 3px rgba(29,38,33,.14); }
+/* 語言切換開關：點一下就在日文、中文之間切換 */
+.langsw { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; border: 0; background: var(--chip); border-radius: 999px; padding: 3px; font-size: 13px; cursor: pointer; }
+.langsw::before { content: ""; position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); background: #fff; border-radius: 999px; box-shadow: 0 1px 3px rgba(29,38,33,.18); transition: transform .25s ease; }
+.langsw[aria-checked="true"]::before { transform: translateX(100%); }
+.langsw span { position: relative; padding: 3px 12px; color: var(--muted); text-align: center; transition: color .2s; white-space: nowrap; }
+.langsw[aria-checked="false"] span:first-child, .langsw[aria-checked="true"] span:last-child { color: var(--fg); }
+.langsw:hover { background: var(--chip-hover); }
+@media (prefers-reduced-motion: reduce) { .langsw::before { transition: none; } }
+.invis { visibility: hidden; }
+/* 中文的部分字（戶、嶽等）會用到別的字型，行高固定，切換語言時按鈕高度才不會變 */
+.panel button, .panel .opt, .panel summary { line-height: 1.45; }
+/* 全部清除：常用，改成醒目的橘底白字 */
+#btnClear { background: #b5541f; color: #fff; font-weight: 700; }
+#btnClear:hover { background: #9a4719; }
 .lv-group { display: inline-flex; gap: 10px; padding: 4px 10px; background: var(--chip); border-radius: 8px; }
 .opt { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; user-select: none; cursor: pointer; }
 .opt input { accent-color: var(--accent); width: 16px; height: 16px; margin: 0; }
@@ -175,6 +189,11 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .note { position: absolute; left: 10px; bottom: 36px; max-width: calc(100% - 20px); font-size: 10.5px; color: #4f5f56; background: rgba(255,255,255,.75); padding: 2px 8px; border-radius: 999px; pointer-events: none; }
 @keyframes rise { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
 #btnExpand { position: absolute; left: 10px; top: 10px; z-index: 5; }
+/* 滑鼠移到地名上：放大顯示字形（日文＝漢字＋假名，中文＝中文名＋假名） */
+.ltip { position: fixed; z-index: 40; pointer-events: none; background: #fff; border-radius: 10px; padding: 8px 14px 10px; box-shadow: 0 6px 24px rgba(29,38,33,.22); font-family: var(--font-ui); color: var(--fg); }
+.ltip .nm { font-size: 30px; font-weight: 700; line-height: 1.35; letter-spacing: .04em; white-space: nowrap; }
+.ltip rt { font-size: 13px; font-weight: 500; color: #5b6a61; letter-spacing: .06em; }
+.ltip .kn { font-size: 15px; color: #5b6a61; letter-spacing: .06em; }
 /* 使用教學：畫面中央，上半部文字、下半部重複播放的示範動畫，左右三角形切換步驟 */
 .tour { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(10,16,12,.45); }
 .tour-card {
@@ -196,7 +215,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .tour-nav.prev { left: 8px; } .tour-nav.next { right: 8px; }
 .tour-stage { position: relative; height: 220px; border-radius: 12px; background: #d4e6ef; overflow: hidden; font-size: 11px; user-select: none; }
 .tour-stage svg.tmap { position: absolute; top: 0; height: 100%; }
-.tour-stage .tp { position: absolute; left: 10px; top: 10px; bottom: 10px; width: 46%; box-sizing: border-box; background: var(--panel); border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); }
+.tour-stage .tp { position: absolute; left: 10px; top: 10px; bottom: 10px; width: min(46%, 230px); box-sizing: border-box; background: var(--panel); border-radius: 10px; padding: 9px; display: flex; flex-direction: column; gap: 6px; box-shadow: var(--shadow); }
 .tour-stage .row { display: flex; flex-wrap: wrap; gap: 4px; }
 .tour-stage .tc { background: var(--chip); border-radius: 999px; padding: 3px 8px; white-space: nowrap; }
 .tour-stage .ti { display: flex; align-items: center; gap: 5px; background: var(--chip); border-radius: 7px; padding: 4px 7px; white-space: nowrap; }
@@ -213,8 +232,42 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .tour-stage .res small { font-size: 11px; font-weight: 400; color: var(--muted); margin-left: 4px; }
 .tour-stage .cap { position: absolute; top: 10px; background: var(--fg); color: #fff; border-radius: 999px; padding: 3px 10px; }
 .tour-stage .cur { position: absolute; left: 0; top: 0; width: 18px; height: 22px; pointer-events: none; z-index: 3; filter: drop-shadow(0 1px 1px rgba(0,0,0,.3)); }
+.tour-stage .ti small { margin-left: auto; padding-left: 10px; color: var(--muted); font-size: 10px; }
+.tour-stage .card { position: absolute; top: 12px; bottom: 12px; background: #fff; border-radius: 10px; box-shadow: var(--shadow); padding: 8px; box-sizing: border-box; display: flex; flex-direction: column; gap: 6px; }
+.tour-stage .url { position: absolute; left: 50%; top: 34%; transform: translateX(-50%); width: 82%; box-sizing: border-box; background: #fff; border-radius: 999px; padding: 7px 14px; box-shadow: var(--shadow); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #3c4a42; }
+.tour-stage .pill { position: absolute; background: rgba(255,255,255,.9); border-radius: 999px; padding: 3px 9px; color: #3c4a42; font-size: 10px; }
+.tour-stage .toast { position: absolute; left: 50%; bottom: 22%; transform: translateX(-50%); background: var(--fg); color: #fff; border-radius: 8px; padding: 6px 14px; white-space: nowrap; }
+.tour-stage .zm { position: absolute; right: 10px; top: 10px; display: flex; flex-direction: column; gap: 4px; }
+.tour-stage .zm span { width: 26px; height: 26px; border-radius: 7px; background: #fff; display: grid; place-items: center; font-size: 13px; box-shadow: var(--shadow); }
 .tour-foot { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 12.5px; color: var(--muted); }
 .tour-foot label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+/* 完整版使用教學：左邊項目清單，右邊示範動畫（或示意圖）與說明 */
+.guide { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(10,16,12,.45); }
+.guide-card { width: min(1040px, 100%); height: min(720px, 100%); background: var(--panel); border-radius: 18px; box-shadow: 0 12px 48px rgba(10,16,12,.3); display: flex; flex-direction: column; overflow: hidden; animation: tourin .3s ease both; }
+.guide-head { display: flex; align-items: center; gap: 12px; padding: 12px 14px 12px 22px; border-bottom: 1px solid var(--line); }
+.guide-head h2 { margin: 0; font-size: 18px; flex: 1; }
+.guide-head .tour-x { position: static; flex: none; }
+.guide-body { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px 1fr; }
+.guide-nav { overflow-y: auto; padding: 10px; border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.guide-nav button { text-align: left; border: 0; background: none; border-radius: 8px; padding: 8px 10px; font-size: 14px; display: flex; gap: 6px; align-items: baseline; }
+.guide-nav button small { color: var(--muted); font-variant-numeric: tabular-nums; width: 1.6em; flex: none; }
+.guide-nav button:hover { background: var(--chip); }
+.guide-nav button[aria-current="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 700; }
+.guide-main { overflow-y: auto; padding: 18px 24px 18px; display: flex; flex-direction: column; gap: 14px; }
+.guide-main .tour-stage { height: 270px; flex: none; }
+.guide-main h3 { margin: 0; font-size: 20px; }
+.guide-main ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; font-size: 14px; line-height: 1.75; color: #3c4a42; }
+.guide-main ul.guide-links { list-style: none; padding-left: 0; gap: 10px; }
+.guide-links a { color: var(--accent); font-weight: 700; }
+.guide-links small { display: block; color: var(--muted); font-size: 12.5px; line-height: 1.6; }
+.guide-pager { display: flex; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 6px; }
+@media (max-width: 720px) {
+  .guide-body { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .guide-nav { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px; }
+  .guide-nav button { white-space: nowrap; flex: none; }
+  .guide-main { padding: 14px 16px; }
+  .guide-main .tour-stage { height: 220px; }
+}
 .tour-dots { flex: 1; display: flex; justify-content: center; gap: 6px; }
 .tour-dots i { width: 7px; height: 7px; border-radius: 50%; background: #c9d0ca; }
 .tour-dots i.on { background: var(--accent); width: 18px; border-radius: 4px; }
@@ -389,12 +442,11 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   </div>
   <!-- 上方固定：語言＋動作 -->
   <div class="actions">
-    <span class="seg" role="group" aria-label="言語 / 語言">
-      <button type="button" id="langJa" lang="ja">日本語</button><button type="button" id="langZh" lang="zh-Hant">中文</button>
-    </span>
+    <button type="button" class="langsw" id="langSw" role="switch" aria-label="言語 / 語言"><span lang="ja">日本語</span><span lang="zh-Hant">中文</span></button>
     <button class="btn" id="btnBlank" type="button" data-t="actBlank"></button>
     <button class="btn" id="btnQuiz" type="button" data-t="actQuiz"></button>
     <button class="btn" id="btnShare" type="button" data-t="actShare" hidden></button>
+    <button class="btn" id="btnGuide" type="button" data-t="actGuide"></button>
   </div>
   <!-- 顯示設定：可展開，收起時顯示目前狀態 -->
   <details class="fold" id="foldView">
@@ -493,7 +545,7 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     <div class="tour-foot">
       <label><input type="checkbox" id="tourOff"> <span data-t="tourOff"></span></label>
       <span class="tour-dots" id="tourDots"></span>
-      <button type="button" class="btn small" id="tourSkip"></button>
+      <button type="button" class="langsw" id="tourLang" role="switch" aria-label="言語 / 語言"><span lang="ja">日本語</span><span lang="zh-Hant">中文</span></button>
     </div>
   </div>
 </div>
@@ -506,7 +558,25 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     <div class="prow end"><button class="btn" type="button" id="qmCancel" data-t="cancel"></button></div>
   </div>
 </div>
-<a class="hazlink" id="hazLink" target="_blank" rel="noopener" hidden></a>
+<div class="ltip" id="ltip" hidden></div>
+<div class="guide" id="guide" hidden role="dialog" aria-modal="true" aria-labelledby="guideTitle">
+  <div class="guide-card">
+    <div class="guide-head">
+      <h2 id="guideTitle" data-t="guideTitle"></h2>
+      <button type="button" class="langsw" id="guideLang" role="switch" aria-label="言語 / 語言"><span lang="ja">日本語</span><span lang="zh-Hant">中文</span></button>
+      <button type="button" class="tour-x" id="guideX" data-t-aria="close">×</button>
+    </div>
+    <div class="guide-body">
+      <nav class="guide-nav" id="guideNav"></nav>
+      <div class="guide-main">
+        <div class="tour-stage" id="guideStage" aria-hidden="true"></div>
+        <h3 id="gTitle"></h3>
+        <div id="gText"></div>
+        <div class="guide-pager"><button type="button" class="btn" id="gPrev" data-t="gPrev"></button><button type="button" class="btn" id="gNext" data-t="gNext"></button></div>
+      </div>
+    </div>
+  </div>
+</div>
 <div class="picker" id="picker" hidden role="dialog">
   <div class="picker-head"><span data-t="quizPick"></span><button type="button" id="pickClose" aria-label="×">×</button></div>
   <div class="picker-list" id="pickList"></div>
@@ -575,6 +645,7 @@ const MAP_STYLE = `
 .nonames .lbl{visibility:hidden}
 .dc > .lbl{visibility:hidden}
 .ldr.dc,.nonames .ldr{visibility:hidden}
+.mk.dc{visibility:hidden}
 .nokana .lbl .rb{visibility:hidden}
 .noprefs .pref{display:none}
 .psel,.psel-halo{fill:none;stroke-linejoin:round}
@@ -595,7 +666,7 @@ const I18N = {
   ja: {
     viewSettings: "表示設定", reliefOff: "起伏図なし", plates: "プレート境界",
     plPA: "太平洋プレート", plNA: "北アメリカプレート", plEU: "ユーラシアプレート", plPH: "フィリピン海プレート",
-    hazOpen: "重ねるハザードマップで見る ↗", typeLabel: "種類：",
+    typeLabel: "種類：",
     type_caldera: "カルデラ湖", type_lagoon: "海跡湖・潟湖", type_fault: "断層湖", type_dammed: "堰止湖", type_artificial: "人造湖", type_fan: "扇状地", type_delta: "三角州",
     type_terrace: "段丘", type_spit: "砂州・砂嘴", type_dune: "砂丘", type_ria: "リアス海岸", type_beach: "砂浜海岸", type_reclaim: "干拓地",
     type_wetland: "湿原・干潟", type_volcanic: "火山地形", type_karst: "カルスト", type_gorge: "峡谷", type_tombolo: "陸繋島",
@@ -614,7 +685,7 @@ const I18N = {
     tour1T: "地形を選ぶ", tour1D: "分類を選んで地形にチェックを入れると、地図に範囲と地名が表示されます。地名をタップすると読み上げます。",
     tour2T: "テストで確認", tour2D: "「テスト」から出題形式を選びます。場所を答える問題は、地図の範囲をタップして答え、最後に「答え合わせ」で採点します。",
     tour3T: "選んだ地形をグループに保存", tour3D: "パネル下の「グループ」で、今の選択に名前を付けて保存できます。次に開いたときも、タップ一つで同じ地形を呼び出せます。",
-    tourOff: "次回から表示しない", tourSkip: "スキップ", tourStart: "はじめる", tourPrev: "前へ", tourNext: "次へ", tourLater: "次に開いたとき",
+    tourOff: "次回から表示しない", tourPrev: "前へ", tourNext: "次へ", tourLater: "次に開いたとき", actGuide: "使い方", guideTitle: "使い方ガイド", gPrev: "← 前へ", gNext: "次へ →",
     groupName: "グループ名", saveGroup: "今の選択を保存", zoomIn: "拡大", zoomOut: "縮小", zoomAll: "全体",
     wheelHint: "地図の拡大・縮小は Ctrl＋ホイール、または右上のボタンで",
     qrAll: "全問正解です", qrWrong: (n) => `${n} 問まちがえました。地図に赤く表示されています`, qrRetry: "まちがえた所だけもう一度", qrSelect: "まちがえた地形を地図に表示",
@@ -622,8 +693,8 @@ const I18N = {
     saveHelp: "画像を右クリック（スマホは長押し）して保存してください。", close: "閉じる",
     credit: "出典：地球地図日本・地名集日本（国土地理院）", credit2: "国土数値情報 河川・湖沼・土地分類メッシュ（国土交通省）を加工して作成", mapLabel: "日本地形マップ",
     creditRelief: "標高：地理院タイル（標高タイル）を加工して作成", voiceCredit: "音声：VOICEVOX:剣崎雌雄",
-    srcRiver: "河道：国土数値情報（河川）", srcLake: "湖岸線：国土数値情報（湖沼）", srcArea: "範囲：国土数値情報（土地分類メッシュ）から作成", srcSnap: "範囲：学習用の概略（1 km 格子に合わせて調整）",
-    srcGsi: "位置：国土地理院「地名集日本」", srcRough: "位置・範囲：学習用の概略",
+   
+   
     noGroups: "グループはまだありません。地形を選んで名前を付けると保存できます", applyGroup: "このグループを表示",
     delGroup: (n) => `グループ「${n}」を削除`, applied: (n) => `「${n}」を表示しました`, saved: (n) => `「${n}」を保存しました`,
     updated: (n) => `「${n}」を更新しました`, needName: "グループ名を入力してください", needSel: "先に地形を選んでください",
@@ -655,7 +726,7 @@ const I18N = {
   zh: {
     viewSettings: "顯示設定", reliefOff: "無起伏圖", plates: "板塊邊界",
     plPA: "太平洋板塊", plNA: "北美板塊", plEU: "歐亞板塊", plPH: "菲律賓海板塊",
-    hazOpen: "在災害潛勢地圖查看 ↗", typeLabel: "類型：",
+    typeLabel: "類型：",
     type_caldera: "破火山口湖", type_lagoon: "潟湖・海跡湖", type_fault: "斷層湖", type_dammed: "堰塞湖", type_artificial: "人工湖", type_fan: "沖積扇", type_delta: "三角洲",
     type_terrace: "階地", type_spit: "沙洲・沙嘴", type_dune: "沙丘", type_ria: "谷灣式海岸", type_beach: "沙灘海岸", type_reclaim: "干拓地",
     type_wetland: "濕原・潮間帶", type_volcanic: "火山地形", type_karst: "喀斯特", type_gorge: "峽谷", type_tombolo: "陸連島",
@@ -674,7 +745,7 @@ const I18N = {
     tour1T: "選擇地形", tour1D: "選擇分類並勾選地形，地圖上就會顯示範圍和地名。點地名可以聽讀音。",
     tour2T: "用測驗確認", tour2D: "從「測驗」選擇題型。回答位置的題目直接點地圖上的範圍作答，最後按「對答案」評分。",
     tour3T: "把勾選存成群組", tour3D: "在面板下方的「群組」替目前的勾選取名儲存。下次打開時，點一下就能叫出同一組地形。",
-    tourOff: "下次不再顯示", tourSkip: "略過", tourStart: "開始使用", tourPrev: "上一步", tourNext: "下一步", tourLater: "下次打開時",
+    tourOff: "下次不再顯示", tourPrev: "上一步", tourNext: "下一步", tourLater: "下次打開時", actGuide: "使用教學", guideTitle: "使用教學", gPrev: "← 上一項", gNext: "下一項 →",
     groupName: "群組名稱", saveGroup: "儲存目前勾選", zoomIn: "放大", zoomOut: "縮小", zoomAll: "全域",
     wheelHint: "縮放地圖請用 Ctrl＋滾輪，或右上角的按鈕",
     qrAll: "全部答對", qrWrong: (n) => `答錯 ${n} 題，已在地圖上以紅色標示`, qrRetry: "只重考答錯的", qrSelect: "在地圖上顯示答錯的地形",
@@ -682,8 +753,8 @@ const I18N = {
     saveHelp: "在圖片上按右鍵（手機長按）即可另存。", close: "關閉",
     credit: "出處：地球地圖日本・地名集日本（國土地理院）", credit2: "國土數值情報 河川・湖沼・土地分類網格（國土交通省）經加工製作", mapLabel: "日本地形地圖",
     creditRelief: "標高：地理院圖磚（標高圖磚）經加工製作", voiceCredit: "日語語音：VOICEVOX:剣崎雌雄",
-    srcRiver: "河道：國土數值情報（河川）", srcLake: "湖岸線：國土數值情報（湖沼）", srcArea: "範圍：依國土數值情報（土地分類網格）製作", srcSnap: "範圍：學習用概略值（依 1 km 網格調整）",
-    srcGsi: "位置：國土地理院「地名集日本」", srcRough: "位置・範圍：學習用概略值",
+   
+   
     noGroups: "尚無群組，勾選後輸入名稱即可儲存", applyGroup: "套用這個群組",
     delGroup: (n) => `刪除群組 ${n}`, applied: (n) => `已套用「${n}」`, saved: (n) => `已儲存「${n}」`,
     updated: (n) => `已更新「${n}」`, needName: "請輸入群組名稱", needSel: "請先勾選地形",
@@ -747,8 +818,8 @@ const ITEM_LIST = [...ITEM.values()];
 const catLabel = (cat) => (state.lang === "zh" ? CAT_ZH[cat.id] : cat.label);
 const nameOf = (it) => (state.lang === "zh" ? it.zh : it.n);
 
-function rubySegs(it) {
-  if (state.lang === "zh") return [{ b: it.zh, r: "" }];
+function rubySegs(it, lang = state.lang) {
+  if (lang === "zh") return [{ b: it.zh, r: "" }];
   if (it.r) {
     const segs = []; const re = /\[([^|\]]+)\|([^\]]*)\]|([^\[]+)/g; let m;
     while ((m = re.exec(it.r))) segs.push(m[3] !== undefined ? { b: m[3], r: "" } : { b: m[1], r: m[2] });
@@ -955,7 +1026,7 @@ const zoom = d3.zoom().scaleExtent([0.3, 14])
     }
     return !e.ctrlKey && !e.button;
   })
-  .on("start", (e) => { if (e.sourceEvent) { gestureBase = transform; layer.classList.add("gesture"); } })
+  .on("start", (e) => { hideTip(); if (e.sourceEvent) { gestureBase = transform; layer.classList.add("gesture"); } })
   .on("zoom", (e) => {
     transform = e.transform;
     if (gestureBase) {
@@ -1003,6 +1074,8 @@ function declutter() {
     if (!hide) kept.push((pick || cs[0]).r);
     l.g.classed("dc", hide);
     if (l.leader) l.leader.classed("dc", hide);
+    // 地名被隱藏時符號也一起隱藏，否則相鄰的兩座山會多出一個沒有名字的三角形
+    if (l.mk) l.mk.classed("dc", hide);
     if (hide) hidden++;
   }
   $("dcHint").hidden = !hidden;
@@ -1166,6 +1239,7 @@ function drawPlates() {
     .attr("stroke-linecap", "round").attr("vector-effect", "non-scaling-stroke");
 }
 function drawFeatures() {
+  hideTip();
   if (!zoomG) return;
   const relief = !!(state.relief && RELIEF);
   const areas = zoomG.select("#areas"), bands = zoomG.select("#bands"), lines = zoomG.select("#lines"), lakes = zoomG.select("#lakes");
@@ -1425,11 +1499,41 @@ function polylabel(rings, precision = 0.5) {
   return [best.x, best.y];
 }
 
-function srcKey(it) {
-  if (preciseOf(it)) return PRECISE_SNAP.has(it.n) ? "srcSnap" : "srcArea";
-  if (realOf(it)) return { river: "srcRiver", lake: "srcLake" }[it.cat.kind];
-  return it.src === "gsi" ? "srcGsi" : "srcRough";
+// 另一種語言的地名寬度與是否有振假名（暫時畫出來量完就刪）
+function labelMetrics(lg, it, size, lang) {
+  const lowDpi = (window.devicePixelRatio || 1) < 2;
+  let w = 0, ruby = false;
+  for (const s of rubySegs(it, lang)) {
+    const t = lg.append("text").attr("font-size", size).attr("stroke-width", 3).text(s.b);
+    let sw = t.node().getComputedTextLength(); t.remove();
+    if (s.r) {
+      ruby = true;
+      const r = lg.append("text").attr("class", "rb").attr("font-size", lowDpi ? 10 : size * 0.55).text(s.r);
+      sw = Math.max(sw, r.node().getComputedTextLength()); r.remove();
+    }
+    w += sw;
+  }
+  return { w, ruby };
 }
+// 滑鼠移到地名上的放大提示
+const escHTML = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+function tipHTML(it) {
+  if (state.lang === "zh") {
+    const kana = it.k || rubySegs(it, "ja").map((s) => s.r || s.b).join("");
+    return `<div class="nm">${escHTML(it.zh)}</div><div class="kn">${escHTML(kana)}</div>`;
+  }
+  return `<div class="nm">${rubySegs(it, "ja").map((s) => (s.r ? `<ruby>${escHTML(s.b)}<rt>${escHTML(s.r)}</rt></ruby>` : escHTML(s.b))).join("")}</div>`;
+}
+function showTip(it, e) { const t = $("ltip"); t.innerHTML = tipHTML(it); t.hidden = false; moveTip(e); }
+function moveTip(e) {
+  const t = $("ltip"); if (t.hidden) return;
+  const w = t.offsetWidth, h = t.offsetHeight;
+  let x = e.clientX + 16, y = e.clientY + 18;
+  if (x + w > window.innerWidth - 8) x = e.clientX - w - 12;
+  if (y + h > window.innerHeight - 8) y = e.clientY - h - 12;
+  t.style.left = Math.max(8, x) + "px"; t.style.top = Math.max(8, y) + "px";
+}
+function hideTip() { $("ltip").hidden = true; }
 // 地名標籤：一般（漢字＋振假名）／白地圖（圓圈編號）／測驗（空格或作答內容）
 function addLabel(it, cat, lonlat, mode) {
   const p = projection(lonlat);
@@ -1440,12 +1544,12 @@ function addLabel(it, cat, lonlat, mode) {
   let align = "middle", dx = 0, size = 12, color = "#2a332e", mk = null;
   if (k === "volcano" || k === "peak") {
     // 列印配色：火山＝黑三角、山＝白三角（符號另放，地名移開時符號留在原位）
-    mk = markG.append("g");
+    mk = markG.append("g").attr("class", "mk");
     mk.append("path").attr("d", "M0,-6L5.5,4H-5.5Z").attr("fill", inkMode ? (k === "volcano" ? "#222" : "#fff") : cat.color)
       .attr("stroke", inkMode ? "#222" : "#fff").attr("stroke-width", inkMode ? 1.2 : 1);
     align = "start"; dx = 8; size = 11.5; color = cat.color;
   } else if (k === "dot") {
-    mk = markG.append("g");
+    mk = markG.append("g").attr("class", "mk");
     mk.append("circle").attr("r", 3).attr("fill", inkMode ? "#222" : cat.color).attr("stroke", "#fff").attr("stroke-width", 1);
     align = "start"; dx = 6; size = 11.5; color = cat.color;
   } else if (k === "shaped") { color = d3.color(cat.color).darker(1.2).formatHex(); size = 12; }
@@ -1460,7 +1564,7 @@ function addLabel(it, cat, lonlat, mode) {
   else if (k === "trench" || k === "fault") { color = cat.color; size = 11.5; }
 
   const lg = g.append("g").attr("class", "lbl").attr("fill", color);
-  let x = 0, ox, oy;
+  let x = 0, ox, oy, box = null;
   if (mode && mode.num) {
     // 白地圖：編號（外形依類別：平野○、盆地□、台地・高原⬡、山脈・山地⬠）
     const r = mode.r || 9.5;
@@ -1492,7 +1596,9 @@ function addLabel(it, cat, lonlat, mode) {
     if (!place) lg.on("click", (e) => { e.stopPropagation(); openPicker(it, e, lg); });
     if (l0) lg.attr("display", "none");
   } else {
-    lg.append("title").text((state.lang === "zh" ? `${it.zh}（${it.n}）` : `${it.n}（${readingOf(it)}）`) + "\n" + T(srcKey(it)));
+    lg.on("pointerenter", (e) => { if (e.pointerType === "mouse") showTip(it, e); })
+      .on("pointermove", (e) => { if (e.pointerType === "mouse") moveTip(e); })
+      .on("pointerleave", hideTip);
     const segs = rubySegs(it);
     for (const s of segs) {
       const bt = lg.append("text").attr("font-size", size).attr("stroke-width", 3).text(s.b);
@@ -1509,18 +1615,22 @@ function addLabel(it, cat, lonlat, mode) {
       if (rt) rt.attr("x", x + w / 2).attr("y", -size * 1.0).attr("text-anchor", "middle");
       x += w;
     }
-    const hasRuby = segs.some((s) => s.r);
+    // 切換語言時地名不移動：外框一律取日文（含振假名）與中文兩者較大的範圍，文字在框內置中；
+    // 排位置只看外框，兩種語言的外框相同，擺放結果就相同
+    const other = labelMetrics(lg, it, size, state.lang === "zh" ? "ja" : "zh");
+    const X = Math.max(x, other.w), hasRuby = segs.some((s) => s.r) || other.ruby;
     ox = align === "start" ? dx : -x / 2;
     oy = size * 0.36 + (align === "middle" && hasRuby ? size * 0.25 : 0);
-    // 點擊範圍（透明），讓整個名稱都容易點到
-    lg.insert("rect", "text").attr("x", -2).attr("y", -size * (hasRuby ? 1.85 : 1)).attr("width", x + 4)
-      .attr("height", size * (hasRuby ? 2.2 : 1.35)).attr("fill", "transparent").attr("stroke", "none");
-    lg.on("click", (e) => { e.stopPropagation(); speak(it, lg); showHazLink(it, e); });
+    // 點擊範圍（透明）兼外框，讓整個名稱都容易點到
+    box = { x: (align === "start" ? 0 : (x - X) / 2) - 2, y: -size * (hasRuby ? 1.85 : 1), width: X + 4, height: size * (hasRuby ? 2.2 : 1.35) };
+    lg.insert("rect", "text").attr("x", box.x).attr("y", box.y).attr("width", box.width).attr("height", box.height).attr("fill", "transparent").attr("stroke", "none");
+    lg.on("click", (e) => { e.stopPropagation(); speak(it, lg); });
   }
   lg.attr("transform", `translate(${ox},${oy})`);
-  const bb = lg.node().getBBox();
+  // 一般地名用固定外框（兩種語言相同）；白地圖、測驗用實際外框
+  const bb = box || lg.node().getBBox();
   // 沒有符號的地名（範圍、河川、海域）在畫面邊緣時可往內移，避免被切掉；有符號的點狀地形不移
-  const l = { g, p, mk, lo: it.lo, hidden: l0, lv: it.lv, key: "c", clamp: !["volcano", "peak", "dot"].includes(k), bb: { x: bb.x + ox, y: bb.y + oy, w: bb.width, h: bb.height } };
+  const l = { g, p, mk, id: it.id, lo: it.lo, hidden: l0, lv: it.lv, key: labelKeys.get(it.id) || "c", clamp: !["volcano", "peak", "dot"].includes(k), bb: { x: bb.x + ox, y: bb.y + oy, w: bb.width, h: bb.height } };
   labels.push(l);
   return l;
 }
@@ -1575,6 +1685,11 @@ function baseCandidates(l) {
     const d = r + gap + (Math.abs(nx) * bb.w + Math.abs(ny) * bb.h) / 2;
     return [at("r", c[0] + nx * d - bb.w / 2, c[1] + ny * d - bb.h / 2), at("l", c[0] - nx * d - bb.w / 2, c[1] - ny * d - bb.h / 2)];
   }
+  if (l.mk) {
+    // 點狀地形（火山、山、岬、島）：右側被占用時改放左、上、下，相鄰的兩座山才都看得到名字
+    const c = center(), ax = t.applyX(l.p[0]), ay = t.applyY(l.p[1]), g = 9;
+    return [c, at("o4L", ax - bb.x - bb.w, c.r.y0), at("o5T", ax - bb.w / 2, ay - g - bb.h), at("o5B", ax - bb.w / 2, ay + g)];
+  }
   return [center()];
 }
 // 候選位置離錨點的距離（px）：c＝置中、r/l＝山脈帶兩側、o{d}_{i}＝外側、o{d}b{i}＝白地圖・測驗的外圍
@@ -1621,8 +1736,11 @@ function hitObstacle(r, ob) {
   }
   return false;
 }
+// 每個地形上一次擺放的位置（重畫時沿用，例如切換語言後地名不會換位置）
+const labelKeys = new Map();
 function moveLabel(l, c) {
   l.key = c.key;
+  if (l.id) labelKeys.set(l.id, c.key);
   if (l.mk) l.mk.attr("transform", `translate(${transform.applyX(l.p[0])},${transform.applyY(l.p[1])})`);
   l.tr = `${c.r.x0 - l.bb.x},${c.r.y0 - l.bb.y}`;
   l.g.attr("transform", `translate(${l.tr})`);
@@ -1686,20 +1804,6 @@ function zoomToItem(it) {
   if (g) zoomToGeom(g); else if (it.c) zoomToGeom(null, it.c);
 }
 
-// 國土地理院「重ねるハザードマップ」：以該地形的位置開啟（點狀放大較多）
-let hazTimer = null;
-function showHazLink(it, ev) {
-  const g = geomOf(it), c = it.c || (g ? d3.geoCentroid(g) : null), a = $("hazLink");
-  if (!c) return;
-  const z = it.c && !it.p && !it.s ? 13 : 10;
-  a.href = `https://disaportal.gsi.go.jp/maps/?ll=${c[1].toFixed(4)},${c[0].toFixed(4)}&z=${z}&base=pale&vs=c1j0l0u0t0h0z0`;
-  a.textContent = T("hazOpen");
-  a.hidden = false;
-  a.style.left = Math.min(window.innerWidth - a.offsetWidth - 8, ev.clientX + 10) + "px";
-  a.style.top = Math.min(window.innerHeight - a.offsetHeight - 8, ev.clientY + 14) + "px";
-  clearTimeout(hazTimer); hazTimer = setTimeout(() => (a.hidden = true), 6000);
-}
-wrap.addEventListener("pointerdown", (e) => { if (!e.target.closest(".lbl")) $("hazLink").hidden = true; });
 
 // ---------- 語音 ----------
 function readingOf(it) { return state.lang === "zh" ? it.zh : it.k || rubySegs(it).map((s) => s.r || s.b).join(""); }
@@ -1776,6 +1880,7 @@ function renderTabs() {
       state.cat = cat.id; state.found = null; persist(); renderTabs(); renderItems();
     };
     tabs.appendChild(b);
+    lockEl(b.children[1], [cat.label, CAT_ZH[cat.id]]);
   }
 }
 // 類型（湖：カルデラ湖等；代表地形：扇状地等）。按一下勾選或取消該類型的全部地形
@@ -1792,6 +1897,7 @@ function renderTypes(cat, vis) {
     b.textContent = `${typeName(t)} ${its.length}`; b.setAttribute("aria-pressed", String(all));
     b.onclick = () => { its.forEach((it) => (all ? state.sel.delete(it.id) : state.sel.add(it.id))); changed(); };
     box.appendChild(b);
+    lockEl(b, [`${I18N.ja["type_" + t]} ${its.length}`, `${I18N.zh["type_" + t]} ${its.length}`]);
   }
 }
 // 手機的清單展開狀態（電腦版一律展開，CSS 只在窄畫面套用收合）
@@ -1801,8 +1907,10 @@ function renderItems() {
   const vis = shownItems(cat);
   $("sheet").classList.toggle("list-closed", !listOpen);
   renderTypes(cat, vis);
-  const ct = $("catTitle"); ct.textContent = catLabel(cat);
-  const cs = document.createElement("small"); cs.textContent = vis.length; ct.appendChild(cs);
+  const ct = $("catTitle"); ct.textContent = "";
+  const cn = document.createElement("span"); cn.textContent = catLabel(cat);
+  const cs = document.createElement("small"); cs.textContent = vis.length; ct.append(cn, cs);
+  lockEl(cn, [cat.label, CAT_ZH[cat.id]]);
   const box = $("items"); box.textContent = "";
   for (const it of vis) {
     const b = document.createElement("button");
@@ -1818,6 +1926,7 @@ function renderItems() {
       if (add) zoomToItem(it);
     };
     box.appendChild(b);
+    lockEl(b.children[1], [it.n, it.zh]);
   }
 }
 function updateCount() { $("selCount").textContent = [...state.sel].filter((id) => shown(ITEM.get(id))).length; }
@@ -2648,9 +2757,9 @@ function applyLang() {
   document.querySelectorAll("[data-t-aria]").forEach((el) => { el.setAttribute("aria-label", T(el.dataset.tAria)); });
   document.querySelectorAll("[data-t-title]").forEach((el) => { el.title = T(el.dataset.tTitle); });
   $("map").setAttribute("aria-label", T("mapLabel"));
-  $("langJa").setAttribute("aria-pressed", String(L === "ja"));
-  $("langZh").setAttribute("aria-pressed", String(L === "zh"));
-  $("kanaOpt").hidden = L === "zh";
+  for (const id of ["langSw", "tourLang", "guideLang"]) $(id).setAttribute("aria-checked", String(L === "zh"));
+  // 中文不顯示振假名，但保留位置，選項列才不會因語言而變動
+  $("kanaOpt").classList.toggle("invis", L === "zh");
   for (const [id, m] of [["mSimple", "simple"], ["mDetail", "detail"]]) $(id).setAttribute("aria-pressed", String(state.mode === m));
   $("reliefOpt").hidden = !RELIEF;
   $("optRelief").checked = state.relief === "color";
@@ -2676,9 +2785,55 @@ for (const [id, v] of [["optRelief", "color"], ["optReliefGray", "gray"]])
   $(id).onchange = (e) => { state.relief = e.target.checked ? v : ""; persist(); applyLang(); drawFeatures(); };
 $("opacity").oninput = (e) => { state.opacity = +e.target.value; $("opacityVal").textContent = state.opacity + "%"; applyOpacity(); };
 $("opacity").onchange = () => { persist(); applyLang(); };
-for (const [id, L] of [["langJa", "ja"], ["langZh", "zh"]]) {
-  $(id).onclick = () => { if (state.lang === L) return; state.lang = L; persist(); applyLang(); renderGroups(); renderPrefs(); changed(); };
+function setLang(L) {
+  state.lang = L; persist(); applyLang(); renderGroups(); renderPrefs(); changed();
+  if (!$("tour").hidden) renderTour();
+  if (!$("guide").hidden) renderGuide();
 }
+for (const id of ["langSw", "tourLang", "guideLang"]) $(id).onclick = () => setLang(state.lang === "zh" ? "ja" : "zh");
+// ---------- 切換語言時面板不跳動 ----------
+// 同一個欄位取日文、中文兩者中較寬的寬度（canvas 量字寬，不需要排版）；會換行的標題與說明則取較高的高度
+let lockCtx = null;
+const lockCache = new Map();
+function textWidth(el, s) {
+  const cs = getComputedStyle(el), font = `${cs.fontStyle} ${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`, key = font + "|" + cs.letterSpacing + "|" + s;
+  if (!lockCache.has(key)) {
+    lockCtx = lockCtx || document.createElement("canvas").getContext("2d");
+    lockCtx.font = font;
+    lockCache.set(key, lockCtx.measureText(s).width + (parseFloat(cs.letterSpacing) || 0) * [...s].length);
+  }
+  return lockCache.get(key);
+}
+function lockEl(el, texts) {
+  const cs = getComputedStyle(el);
+  if (cs.display === "none") return;
+  if (cs.display === "inline") el.style.display = "inline-block";
+  let w = Math.max(...texts.map((t) => textWidth(el, t)));
+  if (cs.boxSizing === "border-box") w += ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"].reduce((a, k) => a + (parseFloat(cs[k]) || 0), 0);
+  el.style.minWidth = Math.ceil(w + 1) + "px";
+}
+const WRAP_KEYS = new Set(["subtitle", "voiceCredit", "prefsTitle"]);
+function lockAll() {
+  for (const el of $("panel").querySelectorAll("[data-t]")) {
+    const k = el.dataset.t, a = I18N.ja[k], b = I18N.zh[k];
+    if (WRAP_KEYS.has(k) || typeof a !== "string") continue;
+    lockEl(el, [a, b]);
+  }
+  const els = [document.querySelector(".panel h1"), document.querySelector("#foldPrefs summary")];
+  const tEls = els.flatMap((e) => [...e.querySelectorAll("[data-t]")]);
+  els.forEach((e) => (e.style.minHeight = ""));
+  const hs = els.map(() => 0);
+  for (const L of ["ja", "zh"]) {
+    tEls.forEach((t) => (t.textContent = I18N[L][t.dataset.t]));
+    els.forEach((e, i) => (hs[i] = Math.max(hs[i], e.getBoundingClientRect().height)));
+  }
+  tEls.forEach((t) => (t.textContent = T(t.dataset.t)));
+  els.forEach((e, i) => { if (hs[i]) e.style.minHeight = hs[i] + "px"; });
+}
+function relockAll() { lockCache.clear(); renderTabs(); renderItems(); lockAll(); }
+let relockTimer = null;
+window.addEventListener("resize", () => { clearTimeout(relockTimer); relockTimer = setTimeout(relockAll, 250); });
+
 // ---------- 使用教學（篩選／測驗／群組，三步驟） ----------
 // 示範動畫用 Web Animations 依實際元素位置計算游標路徑，換語言或螢幕寬度都對得準；一輪約 6 秒，重複播放
 let tourStep = 0, tourAnims = [];
@@ -2699,8 +2854,6 @@ function renderTour() {
   $("tourDesc").textContent = T(`tour${n}D`);
   $("tourPrev").disabled = tourStep === 0;
   $("tourNext").disabled = tourStep === 2;
-  $("tourSkip").textContent = T(tourStep === 2 ? "tourStart" : "tourSkip");
-  $("tourSkip").classList.toggle("primary", tourStep === 2);
   $("tourDots").innerHTML = [0, 1, 2].map((i) => `<i class="${i === tourStep ? "on" : ""}"></i>`).join("");
   tourAnims.forEach((a) => a.cancel()); tourAnims = [];
   $("tourStage").innerHTML = "";
@@ -2796,12 +2949,145 @@ const tourDemo = [
     tourCursor(st, [[0.03, rest], [0.1, tourPt(st, inp, 0.3), true], [0.3, tourPt(st, inp, 0.5, 1.4)], [0.35, tourPt(st, save), true], [0.45, tourPt(st, save, 0.6, 1.8)], [0.62, tourPt(st, save, 0.6, 1.8)], [0.69, tourPt(st, grp), true], [0.8, tourPt(st, grp, 1.3, 2)], [0.95, rest]]);
   },
 ];
+// ---------- 完整版使用教學 ----------
+// 不需要動畫的項目用示意圖（和示範動畫共用舞台樣式，依介面語言產生）
+const tourCursorAt = (st, p) => st.insertAdjacentHTML("beforeend", `<svg class="cur" viewBox="0 0 18 22" style="transform:translate(${p[0] - 2}px,${p[1] - 2}px)"><path d="M1 1v17l4.5-4 3 7 3-1.3-3-6.8H15z" fill="#fff" stroke="#1d2621" stroke-width="1.4" stroke-linejoin="round"/></svg>`);
+function miniMap(w, h, ids, o = {}) {
+  const proj = d3.geoMercator().fitExtent([[6, 6], [w - 6, h - 6]], { type: "MultiPoint", coordinates: [[137.6, 35.1], [141.9, 41.4]] }), gp = d3.geoPath(proj);
+  let body = `<rect width="${w}" height="${h}" fill="${o.ink ? "#fff" : "#d4e6ef"}"/><path d="${gp(land)}" fill="${o.ink ? "#f4f4f4" : "#f3f1e6"}" stroke="${o.ink ? "#333" : "#62756a"}" stroke-width=".6"/>`;
+  ids.forEach((id, i) => {
+    const it = ITEM.get(id), g = PRECISE.get(it.n);
+    body += `<path d="${gp(g)}" fill="${o.ink ? "#cfcfcf" : it.cat.color}" fill-opacity="${o.ink ? 1 : 0.6}" stroke="${o.ink ? "#555" : it.cat.color}" stroke-width=".8"/>`;
+    const c = proj(d3.geoCentroid(g));
+    if (o.nums) body += `<circle cx="${c[0]}" cy="${c[1]}" r="7" fill="#fff" stroke="#222"/><text x="${c[0]}" y="${c[1] + 3.5}" text-anchor="middle" font-size="9" font-weight="700">${i + 1}</text>`;
+  });
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="display:block;border-radius:6px">${body}</svg>`;
+}
+const GUIDE_MOCK = {
+  search(st) {
+    const ids = ["plain:関東平野", "range:関東山地"];
+    st.innerHTML = `<div class="tp"><span class="in" style="color:var(--fg)">かんとう</span>
+      ${ids.map((id, i) => `<span class="ti"${i ? "" : ' style="background:var(--accent-soft)"'}>${nameOf(ITEM.get(id))}<small>${catLabel(ITEM.get(id).cat)}</small></span>`).join("")}</div>`;
+    const x0 = st.querySelector(".tp").offsetWidth + 10;
+    tourMap(st, x0, [TOUR_B]);
+    tourCursorAt(st, tourPt(st, st.querySelectorAll(".ti")[0], 0.6, 0.7));
+  },
+  voice(st) {
+    const it = ITEM.get(TOUR_B), m = tourMap(st, 0, [TOUR_B]), c = m.proj(d3.geoCentroid(PRECISE.get(it.n)));
+    const ja = state.lang !== "zh";
+    m.svg.insertAdjacentHTML("beforeend", (ja ? `<text x="${c[0]}" y="${c[1] - 13}" text-anchor="middle" font-size="8" font-weight="500" fill="#3d5f33" paint-order="stroke" stroke="#fff" stroke-width="2.4">${escHTML(it.k)}</text>` : "") +
+      `<text x="${c[0]}" y="${c[1]}" text-anchor="middle" font-size="13" font-weight="700" fill="#3d5f33" paint-order="stroke" stroke="#fff" stroke-width="3">${escHTML(nameOf(it))}</text>` +
+      `<g transform="translate(${c[0] + 34},${c[1] - 10})" fill="none" stroke="#24513d" stroke-width="1.6" stroke-linecap="round"><path d="M0 4h3l4-4v12l-4-4H0z" fill="#24513d"/><path d="M10 2.5a5 5 0 0 1 0 7M13 0a9 9 0 0 1 0 12"/></g>`);
+    st.insertAdjacentHTML("beforeend", `<div class="ltip" style="position:absolute;left:14px;top:14px">${tipHTML(it)}</div>`);
+    tourCursorAt(st, [c[0] + 6, c[1] - 2]);
+  },
+  view(st) {
+    const row = (txt, on) => `<span class="ti" style="background:none;padding:2px 0"><i class="bx" style="${on ? "--ck:1;background:var(--accent);border-color:var(--accent)" : ""}"></i>${txt}</span>`;
+    st.innerHTML = `<div class="tp"><span class="row"><span class="tc">${T("simple")}</span><span class="tc" style="background:#1d2621;color:#fff">${T("detail")}</span></span>
+      ${row(T("reliefColor"), true)}${row(T("reliefGray"), false)}
+      <span style="display:flex;align-items:center;gap:6px;font-size:10px">${T("opacity")}<i style="flex:1;height:4px;border-radius:2px;background:linear-gradient(90deg,var(--accent) 60%,#d5dbd6 60%)"></i></span>
+      ${row(T("plates"), false)}${row(T("names"), true)}${row(T("pref"), true)}</div>`;
+    const x0 = st.querySelector(".tp").offsetWidth + 10, m = tourMap(st, x0, [TOUR_A, TOUR_B]);
+    // 起伏圖開啟時，範圍改成斜線＋外框
+    m.svg.insertAdjacentHTML("afterbegin", `<defs><pattern id="ghatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><line x1="0" y1="0" x2="0" y2="6" stroke="#9a6b3f" stroke-width="2"/></pattern></defs>`);
+    const pa = m.svg.querySelector(`path[data-id="${TOUR_A}"]`);
+    pa.setAttribute("fill", "url(#ghatch)"); pa.setAttribute("fill-opacity", "1"); pa.setAttribute("stroke-width", "1.6");
+  },
+  prefs(st) {
+    const ps = PREF_LIST.filter((p) => p.id >= 1 && p.id <= 7), its = ITEM_LIST.filter((it) => (PREFS_OF[it.id] || []).includes(3) && it.lv === 1).slice(0, 4);
+    st.innerHTML = `<div class="tp"><span class="hd">${T("prefsTitle").split(/[（(]/)[0]}</span><span class="row">${ps.map((p) => `<span class="tc"${p.id === 3 ? ' style="background:#1d2621;color:#fff"' : ""}>${prefName(p)}</span>`).join("")}</span>
+      ${its.map((it) => `<span class="ti"><i class="bx" style="--ck:1;background:${it.cat.color};border-color:${it.cat.color}"></i>${escHTML(nameOf(it))}</span>`).join("")}</div>`;
+    const x0 = st.querySelector(".tp").offsetWidth + 10, m = tourMap(st, x0, []);
+    const f = PREF_FEATS.get(3);
+    if (f) m.svg.insertAdjacentHTML("beforeend", `<path d="${d3.geoPath(m.proj)(f)}" fill="#24513d" fill-opacity=".12" stroke="#1f2a44" stroke-width="1.8"/>`);
+    const chip = [...st.querySelectorAll(".row .tc")].find((e, i) => ps[i].id === 3);
+    if (chip) tourCursorAt(st, tourPt(st, chip, 0.6, 0.7));
+  },
+  export(st) {
+    const w = Math.min(210, (st.clientWidth - 40) / 2), h = st.clientHeight - 24, mw = w - 16, mh = h - 40;
+    st.innerHTML = `<div class="card" style="left:calc(50% - ${w + 8}px);width:${w}px"><b>${T("export")}</b>${miniMap(mw, mh, [TOUR_A, TOUR_B])}</div>
+      <div class="card" style="left:calc(50% + 8px);width:${w}px"><b>${T("actBlank")}</b><div style="display:flex;gap:6px">${miniMap(Math.round(mw * 0.62), mh, [TOUR_A, TOUR_B], { ink: true, nums: true })}
+      <div style="flex:1;display:flex;flex-direction:column;gap:10px;padding-top:6px;font-size:10px">${[1, 2].map((n) => `<span style="border-bottom:1px solid #999;padding-bottom:2px">${n}</span>`).join("")}</div></div></div>`;
+  },
+  share(st) {
+    st.innerHTML = `<div class="url">https://owoddddd.github.io/japan-terrain-map/#s2.…</div><div class="toast">${T("shareCopied")}</div>`;
+  },
+  map(st) {
+    const m = tourMap(st, 0, [TOUR_A, TOUR_B]), it = ITEM.get(TOUR_B), c = m.proj(d3.geoCentroid(PRECISE.get(it.n)));
+    const lx = c[0] + 50, ly = c[1] + 34;
+    m.svg.insertAdjacentHTML("beforeend", `<line x1="${c[0]}" y1="${c[1]}" x2="${lx - 3}" y2="${ly - 6}" stroke="#fff" stroke-width="3"/><line x1="${c[0]}" y1="${c[1]}" x2="${lx - 3}" y2="${ly - 6}" stroke="#2b2622" stroke-width="1.2"/><circle cx="${c[0]}" cy="${c[1]}" r="3" fill="#2b2622" stroke="#fff"/>
+      <text x="${lx}" y="${ly}" font-size="12" font-weight="700" fill="#3d5f33" paint-order="stroke" stroke="#fff" stroke-width="3">${escHTML(nameOf(it))}</text>`);
+    st.insertAdjacentHTML("beforeend", `<div class="zm"><span>＋</span><span>－</span><span style="font-size:9px;font-weight:700">${T("zoomAll")}</span></div><span class="pill" style="left:10px;top:10px">${T("hint")}</span>`);
+  },
+};
+// [網址, [日文名稱, 日文說明], [中文名稱, 中文說明]]
+const SOURCES = [
+  ["https://maps.gsi.go.jp/", ["地理院地図（国土地理院）", "正確な位置や地形を確かめたいときに。標高や地形分類の地図も重ねて見られます。"], ["地理院地圖（國土地理院）", "想確認正確位置與地形時使用，可疊加標高、地形分類等圖層。"]],
+  ["https://disaportal.gsi.go.jp/", ["重ねるハザードマップ（国土交通省・国土地理院）", "洪水・土砂災害・津波などの災害リスクを地図で確かめられます。"], ["重ねるハザードマップ（國土交通省・國土地理院）", "以地圖查看洪水、土石災害、海嘯等災害風險。"]],
+  ["https://www.gsi.go.jp/kihonjohochousa/gazetteer.html", ["地名集日本（国土地理院）", "火山・山・岬・島などの位置と読み方の出典。"], ["地名集日本（國土地理院）", "火山、山、岬、島等位置與讀音的來源。"]],
+  ["https://www.gsi.go.jp/kankyochiri/gm_jpn.html", ["地球地図日本（国土地理院）", "海岸線・県境の出典。"], ["地球地圖日本（國土地理院）", "海岸線、縣界的來源。"]],
+  ["https://nlftp.mlit.go.jp/ksj/", ["国土数値情報（国土交通省）", "河川・湖沼・土地分類メッシュ（推定範囲のもと）の出典。本サイトで加工しています。"], ["國土數值情報（國土交通省）", "河川、湖沼、土地分類網格（推定範圍的依據）的來源，經本站加工。"]],
+  ["https://maps.gsi.go.jp/development/ichiran.html", ["地理院タイル（国土地理院）", "起伏図に使った標高タイルの出典。"], ["地理院圖磚（國土地理院）", "起伏圖所用標高圖磚的來源。"]],
+  ["https://voicevox.hiroshiba.jp/", ["VOICEVOX", "地名の読み上げ音声（VOICEVOX:剣崎雌雄）。"], ["VOICEVOX", "地名讀音語音（VOICEVOX:剣崎雌雄）。"]],
+];
+const GUIDE = [
+  { demo: 0, ja: ["地形を選ぶ", ["上の分類（山脈・山地、火山…）を選ぶと、その分類の地形が一覧に出ます。チェックを入れると地図に表示されます。", "地形を1つ選ぶと、地図がその場所へ移動します。", "「すべて選択」「選択を解除」は表示中の分類だけに効きます。", "オレンジの「すべて解除」は、すべての分類の選択を一度に消します。", "「基本・標準・発展」で、一覧に出す地形のレベルを絞れます。"]],
+    zh: ["選擇地形", ["點上方的分類（山脈・山地、火山…），清單會列出該分類的地形，勾選後就會顯示在地圖上。", "勾選一個地形時，地圖會移到該處。", "「本類全選」「本類取消」只作用在目前的分類。", "橘色的「全部清除」會一次清除所有分類的勾選。", "用「主要・次要1・次要2」篩選清單中顯示的地形等級。"]] },
+  { mock: "search", ja: ["地名を検索", ["上の検索欄に、漢字・ひらがな・中国語（繁体字）で入力できます。例：「関東」「かんとう」「關東」。", "候補を選ぶと、その地形の分類に切り替わり、一覧で強調表示されます。チェックは自分で入れます。"]],
+    zh: ["搜尋地名", ["上方的搜尋欄可以輸入漢字、平假名或繁體中文，例如「関東」「かんとう」「關東」。", "選擇候選項目後，會切換到該地形的分類並在清單中標示出來，勾選需要自己點。"]] },
+  { mock: "voice", ja: ["読み方を聞く・字を確かめる", ["地図の地名をタップ（クリック）すると、日本語の読みが流れます。", "マウスを地名に乗せると、漢字とふりがなを大きく表示します。字の形を確かめたいときに。", "地図の振り仮名は「表示設定」の「ふりがな」で消せます。"]],
+    zh: ["聽讀音・看清楚字形", ["點地圖上的地名，會播放日語讀音。", "滑鼠移到地名上，會放大顯示中文名稱和日文假名，方便看清楚字怎麼寫。", "地圖上的振假名只在日文介面顯示。"]] },
+  { mock: "view", ja: ["表示設定", ["「簡易」は手描きの概略範囲、「推定範囲」は国の土地分類データから本サイトが判定した範囲です。どちらも公式の境界ではありません。", "起伏図（カラー／グレー）を重ねると、地形の範囲は斜線で表示されます。「地形の不透明度」で濃さを変えられます。", "プレート境界、地名、ふりがな、県境の表示を切り替えられます。"]],
+    zh: ["顯示設定", ["「簡易」是手繪的概略範圍，「推定範圍」是本站依日本官方土地分類資料判定的範圍，兩者都不是官方邊界。", "疊上起伏圖（彩色／灰階）時，地形範圍改用斜線表示，可用「地形不透明度」調整深淺。", "可切換板塊邊界、地名、縣界的顯示。"]] },
+  { mock: "prefs", ja: ["都道府県で選ぶ", ["パネル下の「都道府県」を開いて県を選ぶと、その県に一部でもかかる地形をすべて選択し、地図がその県へ移動します。", "もう一度押すと解除されます。ほかに選んでいる県にかかる地形は残ります。"]],
+    zh: ["依都道府縣勾選", ["展開面板下方的「都道府縣」並點選某縣，只要有一部分在該縣內的地形都會一起勾選，地圖也會移到該縣。", "再點一次即取消；同時屬於其他已選縣的地形會保留。"]] },
+  { demo: 1, ja: ["テストで確認", ["地形を2つ以上選んでから「テスト」を押し、出題形式を選びます。", "地名を答える：地図の空欄をタップして、候補から地名を選びます。", "場所を答える：出題された地名の場所を地図でタップします。答えた時点では正解・不正解は表示されません。", "種類を答える：カルデラ湖・扇状地など、種類のある地形だけが出題されます。", "「答え合わせ」で採点します。結果から「まちがえた所だけもう一度」や「まちがえた地形を地図に表示」を選べます。"]],
+    zh: ["用測驗確認", ["先勾選 2 個以上的地形，再按「測驗」選擇題型。", "回答地名：點地圖上的空格，從候選中選出地名。", "回答位置：依題目在地圖上點出位置。作答當下不會顯示對錯。", "回答類型：只考有類型的地形，例如破火山口湖、沖積扇。", "按「對答案」評分。結果卡可選「只重考答錯的」或「在地圖上顯示答錯的地形」。"]] },
+  { demo: 2, ja: ["グループに保存", ["パネル下の「グループ」を開き、名前を入れて「今の選択を保存」を押します。", "保存したグループを押すと、その選択に切り替わります。同じ名前で保存すると上書き、×で削除です。", "グループはこのブラウザに保存されます。"]],
+    zh: ["存成群組", ["展開面板下方的「群組」，輸入名稱後按「儲存目前勾選」。", "點已儲存的群組就會切換成那組勾選；用相同名稱儲存會覆蓋，按 × 刪除。", "群組儲存在這個瀏覽器中。"]] },
+  { mock: "export", ja: ["画像・白地図の保存", ["「画像を保存」：今見ている地図を PNG 画像で保存します（操作ボタンは入りません）。", "「白地図を保存」：地名の代わりに番号を付けた印刷用の白地図を作ります。作答欄と解答付きで、PDF・PNG、用紙の向き、白黒／カラーを選べます。"]],
+    zh: ["輸出圖片・白地圖", ["「輸出圖片」：把目前看到的地圖存成 PNG 圖片（不含操作按鈕）。", "「輸出白地圖」：製作以編號取代地名的列印用白地圖，附作答欄與解答，可選 PDF 或 PNG、紙張方向、黑白或彩色。"]] },
+  { mock: "share", ja: ["リンクを共有", ["「リンクを共有」で、今の選択と表示設定をリンクにしてコピーします。", "リンクを開いた人には同じ地図が表示されます（Claude 上で開いたときはこのボタンはありません）。"]],
+    zh: ["分享連結", ["按「分享連結」會把目前的勾選與顯示設定做成連結並複製。", "打開連結的人會看到同樣的地圖（在 Claude 上開啟時沒有這個按鈕）。"]] },
+  { mock: "map", ja: ["地図の操作", ["ドラッグで移動、ホイールまたは2本指で拡大・縮小します。右上の＋／－でも操作でき、「全体」で日本全体に戻ります。", "パネルが上、地図が下に並ぶ幅では、ホイールはページのスクロールになります。地図の拡大・縮小は Ctrl＋ホイールで。", "重なる地名はいったん隠れ、拡大すると表示されます。", "範囲の外に置かれた地名は、線で範囲内の点とつながっています。", "パネル右上の「«」でパネルを閉じると、地図を広く使えます。"]],
+    zh: ["地圖操作", ["拖曳移動，用滾輪或雙指縮放；也可以用右上角的＋／－，「全域」回到日本全圖。", "面板在上、地圖在下的寬度時，滾輪會捲動頁面；縮放地圖請用 Ctrl＋滾輪。", "重疊的地名會先隱藏，放大後就會顯示。", "放在範圍外的地名，會用線連到範圍內的點。", "按面板右上的「«」收起面板，地圖可以用得更寬。"]] },
+  { links: true, ja: ["出典・関連サイト", ["この地図は学習用の概略図です。正確な位置や境界、災害の情報は下のサイトで確かめてください。"]],
+    zh: ["資料來源與相關網站", ["本地圖為學習用的概略圖。需要正確位置、邊界或災害資訊時，請到下列網站確認。"]] },
+];
+let guideIdx = 0;
+function renderGuide() {
+  const L = state.lang === "zh" ? "zh" : "ja", sec = GUIDE[guideIdx], [title, ps] = sec[L];
+  $("guideNav").innerHTML = GUIDE.map((g, i) => `<button type="button" data-i="${i}" aria-current="${i === guideIdx}"><small>${i + 1}</small>${escHTML(g[L][0])}</button>`).join("");
+  $("gTitle").textContent = title;
+  let html = `<ul>${ps.map((t) => `<li>${escHTML(t)}</li>`).join("")}</ul>`;
+  if (sec.links) html += `<ul class="guide-links" style="margin-top:12px">${SOURCES.map(([u, ja, zh]) => { const [n, d] = L === "zh" ? zh : ja; return `<li><a href="${u}" target="_blank" rel="noopener">${escHTML(n)} ↗</a><small>${escHTML(d)}</small></li>`; }).join("")}</ul>`;
+  $("gText").innerHTML = html;
+  $("gPrev").disabled = guideIdx === 0; $("gNext").disabled = guideIdx === GUIDE.length - 1;
+  tourAnims.forEach((a) => a.cancel()); tourAnims = [];
+  const st = $("guideStage"); st.innerHTML = ""; st.hidden = !!sec.links;
+  if (!sec.links) (sec.mock ? GUIDE_MOCK[sec.mock] : tourDemo[sec.demo])(st);
+  const cur = $("guideNav").querySelector('[aria-current="true"]');
+  if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+const guideTop = () => ($("guide").querySelector(".guide-main").scrollTop = 0);
+function openGuide() { guideIdx = 0; setSheet(false); $("guide").hidden = false; renderGuide(); guideTop(); }
+function closeGuide() { $("guide").hidden = true; tourAnims.forEach((a) => a.cancel()); tourAnims = []; $("guideStage").innerHTML = ""; }
+$("btnGuide").onclick = openGuide;
+$("guideX").onclick = closeGuide;
+$("guideNav").onclick = (e) => { const b = e.target.closest("button[data-i]"); if (b) { guideIdx = +b.dataset.i; renderGuide(); guideTop(); } };
+$("gPrev").onclick = () => { if (guideIdx > 0) { guideIdx--; renderGuide(); guideTop(); } };
+$("gNext").onclick = () => { if (guideIdx < GUIDE.length - 1) { guideIdx++; renderGuide(); guideTop(); } };
 $("tourPrev").onclick = () => { if (tourStep > 0) { tourStep--; renderTour(); } };
 $("tourNext").onclick = () => { if (tourStep < 2) { tourStep++; renderTour(); } };
 $("tourX").onclick = closeTour;
-$("tourSkip").onclick = closeTour;
 $("tourOff").onchange = (e) => LS.set("tourOff", e.target.checked);
 document.addEventListener("keydown", (e) => {
+  if (!$("guide").hidden) {
+    if (e.key === "Escape") closeGuide();
+    else if (e.key === "ArrowUp" || e.key === "ArrowLeft") $("gPrev").click();
+    else if (e.key === "ArrowDown" || e.key === "ArrowRight") $("gNext").click();
+    return;
+  }
   if ($("tour").hidden) return;
   if (e.key === "Escape") closeTour();
   else if (e.key === "ArrowLeft") $("tourPrev").click();
@@ -2809,7 +3095,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 setCollapsed(LS.get("collapsed", false) === true);
-applyLang(); renderTabs(); renderItems(); renderPrefs(); renderGroups();
+applyLang(); renderTabs(); renderItems(); renderPrefs(); renderGroups(); lockAll();
 openTour(false);
-document.fonts && document.fonts.ready.then(() => { if (lastSize) drawFeatures(); });
+document.fonts && document.fonts.ready.then(() => { relockAll(); if (lastSize) drawFeatures(); });
 </script>
