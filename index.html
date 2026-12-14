@@ -51,6 +51,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .panel h1 { font-size: 21px; margin: 0; font-weight: 700; letter-spacing: .06em; text-wrap: balance; grid-column: 1; grid-row: 1; }
 #btnExport { grid-column: 3; grid-row: 1; }
 .sheet { display: contents; }
+.d-only { display: inline-block; }
 .sheet-head, .m-only, .w-only { display: none; }
 .search { grid-column: 2; grid-row: 1; position: relative; min-width: 0; max-width: 360px; justify-self: center; width: 100%; }
 .search input {
@@ -312,6 +313,7 @@ button:disabled { cursor: not-allowed; opacity: .5; }
 .qregions:empty { display: none; }
 .qregions button { font: inherit; font-size: 11.5px; padding: 2px 9px; border-radius: 999px; border: 0; background: var(--chip); color: var(--fg); cursor: pointer; }
 .qregions button[aria-pressed="true"] { background: var(--fg); color: #fff; }
+body.quiz #sheet, body.quiz #btnExpand { visibility: hidden; }
 body.quiz .panel { pointer-events: none; opacity: .45; }
 body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; }
 .picker {
@@ -426,6 +428,33 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   .picker { left: 0 !important; right: 0; bottom: 0; top: auto !important; width: auto; max-height: 55vh; border-radius: 14px 14px 0 0; padding-bottom: env(safe-area-inset-bottom, 0px); }
 }
 @media (prefers-reduced-motion: reduce) { .sheet, .sheet.open { transition: none; } }
+#mobileCat { display:none }
+#hub { width:min(460px,94vw); max-height:84dvh; padding:0; border:0; border-radius:16px; background:var(--panel); color:var(--fg); box-shadow:0 14px 60px #182e3040; overflow:auto; overscroll-behavior:contain; font-size:14px }
+#hub::backdrop { background:#101e1ab0 }
+#hub header { display:flex; gap:10px; align-items:center; padding:14px 18px; position:sticky; top:0; background:var(--panel); border-bottom:1px solid var(--line); z-index:1 }
+#hub h2 { margin:0; flex:1; font-size:18px }
+#hub header button { font-size:20px; width:34px; padding:3px }
+#hubBody,#toolMenu { display:grid; gap:12px; padding:18px; min-width:0; grid-template-columns:minmax(0,1fr) }
+#hubBody:empty { display:none }
+#hub input,#hub select,#mobileCat,#typedAnswer { border:1px solid var(--line); background:var(--bg); color:inherit; border-radius:9px; font:inherit; min-width:0; max-width:100%; padding:9px; box-sizing:border-box }
+#hub button:not(header button) { min-height:38px; white-space:normal }
+#hub p { color:var(--muted); line-height:1.6; margin:0; font-size:13px }
+#hub .hrow { display:flex; align-items:center; flex-wrap:wrap; gap:8px; justify-content:space-between }
+#hub .hlist { display:grid; gap:5px; max-height:44dvh; overflow:auto; overscroll-behavior:contain; padding:2px }
+#hub .hlist button { text-align:left; display:flex; align-items:center; justify-content:space-between; gap:6px; font-weight:600; overflow-wrap:anywhere }
+#hub small { font-size:12px; color:var(--muted); font-weight:400 }
+#dcHint { border:0; pointer-events:auto; min-height:30px; box-shadow:0 1px 4px #183e3322; font-weight:600 }
+@media(min-width:900px) { body.collapsed #dcHint { left:150px } }
+#terrainLayer[data-on="true"] { background:var(--accent); color:var(--on-accent) }
+body.quiz #terrainLayer { display:none }
+@media(max-width:640px){ #tabs {display:none} #mobileCat {display:block;width:100%;font-size:16px} #hub input,#hub select,#typedAnswer {font-size:16px} .actions {gap:5px} .actions .btn {padding:8px} }
+
+#hub .hrow:has(>button:nth-child(4)) { display:grid; grid-template-columns:1fr 1fr; font-size:12px }
+#hub p:empty { display:none }
+#pickList form { display:flex; width:100%; gap:6px }
+#typedAnswer { flex:1; width:0; font-size:16px }
+#pickList .primary { color:var(--on-accent); background:var(--accent) }
+#quizDlg .box { max-height:90dvh; overflow:auto }
 </style>
 
 <div class="panel" id="panel">
@@ -444,10 +473,9 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   <!-- 上方固定：語言＋動作 -->
   <div class="actions">
     <button type="button" class="langsw" id="langSw" role="switch" aria-label="言語 / 語言"><span lang="ja">日本語</span><span lang="zh-Hant">中文</span></button>
-    <button class="btn" id="btnBlank" type="button" data-t="actBlank"></button>
-    <button class="btn" id="btnQuiz" type="button" data-t="actQuiz"></button>
-    <button class="btn" id="btnShare" type="button" data-t="actShare" hidden></button>
-    <button class="btn" id="btnGuide" type="button" data-t="actGuide"></button>
+    <button class="btn primary" id="btnQuiz" type="button" data-t="actQuiz"></button>
+    <button class="btn" id="learn" type="button"></button>
+    <button class="btn" id="more" type="button"></button>
   </div>
   <!-- 顯示設定：可展開，收起時顯示目前狀態 -->
   <details class="fold" id="foldView">
@@ -478,6 +506,7 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     </span>
     <button class="btn" id="btnClear" type="button" data-t="clear"></button>
   </div>
+  <select id="mobileCat" data-t-aria="cats"></select>
   <div class="tabs" id="tabs" role="tablist" data-t-aria="cats"></div>
   <div class="items-head">
     <span id="catTitle"></span>
@@ -512,6 +541,7 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   <div class="zoom">
     <button type="button" id="zIn" data-t-aria="zoomIn">+</button>
     <button type="button" id="zOut" data-t-aria="zoomOut">−</button>
+    <button type="button" class="fit" id="terrainLayer"></button>
     <button type="button" id="zAll" class="fit" data-t="zoomAll"></button>
   </div>
   <div class="quizbar" id="quizBar" hidden>
@@ -533,7 +563,7 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     </div>
   </div>
   <div class="note" data-t="note"></div>
-  <div class="hint" id="dcHint" hidden data-t="hint"></div>
+  <button type="button" class="hint" id="dcHint" hidden></button>
 </div>
 
 <div class="tour" id="tour" hidden role="dialog" aria-modal="true" aria-labelledby="tourTitle">
@@ -550,10 +580,20 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
     </div>
   </div>
 </div>
+<dialog id="hub" aria-labelledby="hubTitle">
+  <header><button class="btn" id="hubBack" type="button">‹</button><h2 id="hubTitle"></h2><button class="btn" id="hubClose" type="button" data-t-aria="close">×</button></header>
+  <div id="toolMenu">
+    <button class="btn" id="btnBlank" type="button" data-t="actBlank"></button>
+    <button class="btn" id="btnShare" type="button" data-t="actShare" hidden></button>
+    <button class="btn" id="btnGuide" type="button" data-t="actGuide"></button>
+  </div>
+  <div id="hubBody"></div>
+</dialog>
 <div class="modal" id="quizDlg" hidden>
   <div class="box qdlg" role="dialog" aria-labelledby="qdTitle">
     <h2 id="qdTitle" data-t="quizMode"></h2>
     <button class="btn" type="button" id="qmName"><b data-t="qmName"></b><small data-t="qmNameD"></small></button>
+    <button class="btn" type="button" id="qmWrite"><b data-t="qmWrite"></b><small data-t="qmWriteD"></small></button>
     <button class="btn" type="button" id="qmPlace"><b data-t="qmPlace"></b><small data-t="qmPlaceD"></small></button>
     <button class="btn" type="button" id="qmType"><b data-t="qmType"></b><small data-t="qmTypeD"></small></button>
     <div class="prow end"><button class="btn" type="button" id="qmCancel" data-t="cancel"></button></div>
@@ -585,7 +625,7 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   </div>
 </div>
 <div class="picker" id="picker" hidden role="dialog">
-  <div class="picker-head"><span data-t="quizPick"></span><button type="button" id="pickClose" aria-label="×">×</button></div>
+  <div class="picker-head"><span id="pickTitle"></span><button type="button" id="pickClose" aria-label="×">×</button></div>
   <div class="picker-list" id="pickList"></div>
 </div>
 <div class="modal" id="printDlg" hidden>
@@ -610,7 +650,7 @@ body.quiz #btnSheet, body.quiz #btnExport { pointer-events: none; opacity: .45; 
   </div>
 </div>
 <div id="offscreen" aria-hidden="true"></div>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
 <div class="modal" id="modal" hidden>
   <div class="box">
     <p id="modalMsg"></p>
@@ -1332,7 +1372,7 @@ const I18N = {
     type_caldera: "カルデラ湖", type_lagoon: "海跡湖・潟湖", type_fault: "断層湖", type_dammed: "堰止湖", type_artificial: "人造湖", type_fan: "扇状地", type_delta: "三角州",
     type_terrace: "段丘", type_spit: "砂州・砂嘴", type_dune: "砂丘", type_ria: "リアス海岸", type_beach: "砂浜海岸", type_reclaim: "干拓地",
     type_wetland: "湿原・干潟", type_volcanic: "火山地形", type_karst: "カルスト", type_gorge: "峡谷", type_tombolo: "陸繋島",
-    quizMode: "テストの形式", qmName: "地名を答える", qmNameD: "地図の空欄に地名を選んで入れます",
+    quizMode: "テストの形式", qmWrite: "地名を入力", qmWriteD: "日本語・中国語の正式名または読みを入力（検索用の別名は一部のみ可）", qmName: "地名を答える", qmNameD: "地図の空欄に地名を選んで入れます",
     qmPlace: "場所を答える", qmPlaceD: "出題された地名の場所を地図上でタップします",
     qmType: "種類を答える", qmTypeD: "カルデラ湖・扇状地などの種類を選びます（種類のある地形だけ）",
     placeAsk: (n) => `「${n}」はどこ？`,
@@ -1350,7 +1390,7 @@ const I18N = {
     tourOff: "次回から表示しない", tourPrev: "前へ", tourNext: "次へ", tourLater: "次に開いたとき", actGuide: "使い方", guideTitle: "使い方ガイド", gPrev: "← 前へ", gNext: "次へ →",
     groupName: "グループ名", saveGroup: "今の選択を保存", zoomIn: "拡大", zoomOut: "縮小", zoomAll: "全体",
     wheelHint: "地図の拡大・縮小は Ctrl＋ホイール、または右上のボタンで",
-    qrAll: "全問正解です", qrWrong: (w, u) => `${[w ? `まちがい ${w} 問` : "", u ? `未回答 ${u} 問` : ""].filter(Boolean).join("・")}。地図に赤く表示されています`, qrRetry: "まちがえた所だけもう一度", qrSelect: "まちがえた地形を地図に表示",
+    qrAll: "全問正解です", qrWrong: (w, u) => `${[w ? `まちがい ${w} 問` : "", u ? `未回答 ${u} 問` : ""].filter(Boolean).join("・")}。地図に赤く表示されています`, qrRetry: "不正解・未回答の問題を解き直す", qrSelect: "不正解・未回答の地形を地図で復習",
     note: "範囲・位置は学習用の概略です", hint: "重なる地名は非表示です。拡大すると表示されます",
     saveHelp: "画像を右クリック（スマホは長押し）して保存してください。", close: "閉じる",
     credit: "出典：地球地図日本・地名集日本（国土地理院）", credit2: "国土数値情報 河川・湖沼・土地分類メッシュ（国土交通省）を加工して作成", mapLabel: "日本地形マップ",
@@ -1382,7 +1422,8 @@ const I18N = {
     pdfMaking: "PDF を作成しています…", pdfFail: "PDF を作れませんでした。ネット接続を確認するか、B を選んでください",
     quizTitle: "テスト中", quizNeed: "テストには地形を2つ以上選んでください", quizProgress: (a, t) => `回答 ${a}/${t}`,
     quizCheck: "答え合わせ", quizSave: "画像を保存", quizExit: "終了", quizExitAsk: "テストを終了しますか？", quizExitNo: "続ける",
-    quizScore: (c, t) => `${c}/${t} 正解`, quizPick: "地名を選ぶ", quizClear: "空欄に戻す",
+    quizScore: (c, t) => `${c}/${t} 正解`, quizPick: "地名を選ぶ", quizPickType: "種類を選ぶ", searchHint: "一覧でチェックを入れると地図に表示されます",
+    quizPending: n => `未回答が ${n} 問あります。答え合わせをしますか？`, quizClear: "空欄に戻す",
     quizEmpty: "残りの地名はありません。入れ替えるには、使った欄を空欄に戻してください", quizDone: "答え合わせ済みです",
   },
   zh: {
@@ -1392,7 +1433,7 @@ const I18N = {
     type_caldera: "破火山口湖", type_lagoon: "潟湖・海跡湖", type_fault: "斷層湖", type_dammed: "堰塞湖", type_artificial: "人工湖", type_fan: "沖積扇", type_delta: "三角洲",
     type_terrace: "階地", type_spit: "沙洲・沙嘴", type_dune: "沙丘", type_ria: "谷灣式海岸", type_beach: "沙灘海岸", type_reclaim: "干拓地",
     type_wetland: "濕原・潮間帶", type_volcanic: "火山地形", type_karst: "喀斯特", type_gorge: "峽谷", type_tombolo: "陸連島",
-    quizMode: "測驗方式", qmName: "回答地名", qmNameD: "在地圖空格中選入地名",
+    quizMode: "測驗方式", qmWrite: "輸入地名", qmWriteD: "輸入日文或中文全名，或完整假名讀音。搜尋別名僅接受部分通稱。", qmName: "回答地名", qmNameD: "在地圖空格中選入地名",
     qmPlace: "回答位置", qmPlaceD: "依題目的地名，在地圖上點出位置",
     qmType: "回答類型", qmTypeD: "選擇破火山口湖、沖積扇等類型（只考有類型的地形）",
     placeAsk: (n) => `「${n}」在哪裡？`,
@@ -1410,7 +1451,7 @@ const I18N = {
     tourOff: "下次不再顯示", tourPrev: "上一步", tourNext: "下一步", tourLater: "下次打開時", actGuide: "使用教學", guideTitle: "使用教學", gPrev: "← 上一項", gNext: "下一項 →",
     groupName: "群組名稱", saveGroup: "儲存目前勾選", zoomIn: "放大", zoomOut: "縮小", zoomAll: "全域",
     wheelHint: "縮放地圖請用 Ctrl＋滾輪，或右上角的按鈕",
-    qrAll: "全部答對", qrWrong: (w, u) => `${[w ? `答錯 ${w} 題` : "", u ? `未作答 ${u} 題` : ""].filter(Boolean).join("、")}，已在地圖上以紅色標示`, qrRetry: "只重考答錯的", qrSelect: "在地圖上顯示答錯的地形",
+    qrAll: "全部答對", qrWrong: (w, u) => `${[w ? `答錯 ${w} 題` : "", u ? `未作答 ${u} 題` : ""].filter(Boolean).join("、")}，已在地圖上以紅色標示`, qrRetry: "重考錯題與未答題", qrSelect: "在地圖上複習錯題與未答題",
     note: "範圍與位置為學習用概略圖", hint: "部分地名重疊已隱藏，放大即可顯示",
     saveHelp: "在圖片上按右鍵（手機長按）即可另存。", close: "關閉",
     credit: "出處：地球地圖日本・地名集日本（國土地理院）", credit2: "國土數值情報 河川・湖沼・土地分類網格（國土交通省）經加工製作", mapLabel: "日本地形地圖",
@@ -1442,7 +1483,8 @@ const I18N = {
     pdfMaking: "正在製作 PDF…", pdfFail: "無法製作 PDF，請確認網路連線或改選 B",
     quizTitle: "測驗中", quizNeed: "測驗至少需要勾選兩個地形", quizProgress: (a, t) => `已作答 ${a}/${t}`,
     quizCheck: "對答案", quizSave: "輸出圖片", quizExit: "退出", quizExitAsk: "要結束測驗嗎？", quizExitNo: "繼續",
-    quizScore: (c, t) => `答對 ${c}/${t}`, quizPick: "選擇地名", quizClear: "清除此格",
+    quizScore: (c, t) => `答對 ${c}/${t}`, quizPick: "選擇地名", quizPickType: "選擇類型", searchHint: "已在清單中標出，勾選後即可在地圖上顯示",
+    quizPending: n => `還有 ${n} 題未作答，確定要對答案嗎？`, quizClear: "清除此格",
     quizEmpty: "已沒有剩下的地名。要替換，請先清除用過的格子", quizDone: "已對完答案",
   },
 };
@@ -1469,7 +1511,7 @@ const TEST_MODE = /[?&]test\b/.test(location.search);
 const memStore = new Map();
 const LS = {
   get(k, d) { try { const v = TEST_MODE ? memStore.get(k) : localStorage.getItem("jpterrain:" + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-  set(k, v) { try { if (TEST_MODE) memStore.set(k, JSON.stringify(v)); else localStorage.setItem("jpterrain:" + k, JSON.stringify(v)); } catch {} },
+  set(k, v) { try { if (TEST_MODE) memStore.set(k, JSON.stringify(v)); else localStorage.setItem("jpterrain:" + k, JSON.stringify(v)); return true; } catch { return false; } },
 };
 const cap = (name) => (window.claude && window.claude.use ? window.claude.use(name).catch(() => null) : Promise.resolve(null));
 
@@ -1658,7 +1700,22 @@ const inSheet = (it) => state.sel.has(it.id) && shown(it) && (!blankOnly || blan
 // mode：name＝空格填地名、place＝給地名點位置、type＝空格填類型
 const quiz = { on: false, mode: "name", ids: [], decoys: new Set(), answers: new Map(), graded: false, pool: [], regions: [], region: null, hits: [] };
 const quizKey = (it) => (quiz.mode === "type" ? it.t : it.id);
-const quizRight = (it) => quiz.answers.get(it.id) === quizKey(it);
+// 搜尋別名有些只是相關地名。僅收錄可直接替代全名的通稱。
+const acceptedNames = new Map([[13,["北アルプス","飛騨山脈"]],[15,["中央アルプス"]],[16,["南アルプス"]],[32,["飛騨高地"]]]);
+function answerForm(value) {
+  return toHira(value.normalize("NFKC")).replace(/[\s・、,]/gu,"");
+}
+function writtenRight(it, raw) {
+  if (!raw) return false;
+  const names = [it.n,it.zh,it.k,...(acceptedNames.get(it.i) || [])];
+  if (it.i === 360 || it.i === 362) {
+    names.push(...it.k.split("、"));
+    for (const name of [it.n,it.zh]) names.push(...name.split(/[（）]/));
+  }
+  const answer = answerForm(raw);
+  return !!answer && names.some(n => answerForm(n) === answer);
+}
+const quizRight = it => quiz.mode === "write" ? writtenRight(it,quiz.answers.get(it.id)) : quiz.answers.get(it.id) === quizKey(it);
 // 拖曳、縮放手勢進行中只對整張 SVG 套 CSS transform（由 GPU 處理，不重繪向量），手勢結束才套用真正的座標並重排地名
 let gestureBase = null;
 function applyTransform() { zoomG.attr("transform", transform); updateHatch(); placeLabels(); }
@@ -1688,7 +1745,7 @@ const pageScrolls = () => document.scrollingElement.scrollHeight > window.innerH
 let wheelHinted = false;
 const zoom = d3.zoom().scaleExtent([0.3, 14])
   .filter((e) => {
-    if (e.target.closest(".zoom,.quizbar,.qresult,#btnExpand")) return false;
+    if (e.target.closest(".zoom,.quizbar,.qresult,#btnExpand,#dcHint")) return false;
     if (e.type === "wheel") {
       if (!e.ctrlKey && pageScrolls()) { if (!wheelHinted) { wheelHinted = true; toast(T("wheelHint")); } return false; }
       return true;
@@ -1712,19 +1769,26 @@ const zoom = d3.zoom().scaleExtent([0.3, 14])
   });
 
 // 重疊的地名先隱藏（主要項目先保留），放大後自動顯示；白地圖與測驗時全部顯示
+let omitted = [], focusLabel = "";
 function declutter() {
   const allowHide = !quiz.on && !blankMode;
   // 圖例、縮放鈕、出處所在的位置也當成已被占用，地名不要放到它們底下
   const kept = blankMode ? [] : reservedRects();
-  let hidden = 0;
-  const order = labels.map((l, i) => i).sort((a, b) => labels[a].lv - labels[b].lv || a - b);
+  if (allowHide && state.names) {
+    const wide = !$("btnExpand").hidden;
+    kept.push({x0:4,y0:4,x1:wide ? 305 : 155,y1:44});
+  }
+  const missed = new Set();
+  const priority = allowHide ? focusLabel : "";
+  const order = labels.map((l, i) => i).sort((a, b) =>
+    (labels[b].id === priority) - (labels[a].id === priority) || labels[a].lv - labels[b].lv || a - b);
   for (const i of order) {
     const l = labels[i];
     if (l.hidden) continue;
     const cs = candidates(l);
     let free = cs.filter((c) => !kept.some((k) => hitRect(c.r, k)));
     let pick = null;
-    if (cs.length === 1) pick = free[0];
+    if (cs.length === 1) pick = free.find(c=>!allowHide || inView(c.r));
     else {
       // 只考慮完全在畫面內的位置；沒有時先隱藏（放大後再顯示），避免地名被切掉一半
       const vis = free.filter((c) => inView(c.r));
@@ -1745,9 +1809,13 @@ function declutter() {
     if (l.leader) l.leader.classed("dc", hide);
     // 地名被隱藏時符號也一起隱藏，否則相鄰的兩座山會多出一個沒有名字的三角形
     if (l.mk) l.mk.classed("dc", hide);
-    if (hide) hidden++;
+    if (hide && ITEM.has(l.id)) missed.add(l.id);
   }
-  $("dcHint").hidden = !hidden;
+  if (blankMode) return;
+  omitted = [...missed].map(id => ITEM.get(id));
+  const hint = $("dcHint");
+  hint.hidden = !missed.size;
+  if (missed.size) hint.textContent = bi("未顯示 ", "非表示 ") + missed.size + bi(" 個地名 ›", " 件 ›");
 }
 
 function reservedRects() {
@@ -1863,7 +1931,7 @@ function drawLegend() {
   const stops = state.relief === "gray" ? RELIEF.grayStops : RELIEF.stops;
   if (!blankMode) {
     // 平常畫面：橫條圖例放左上（日本海一側，原本放左下會蓋住九州）
-    const n = stops.length, cw = W < 500 ? 14 : 16, x = 12, y = 44, bw = n * cw;
+    const n = stops.length, cw = W < 500 ? 14 : 16, x = 12, y = quiz.on ? Math.max(54,$("quizBar").getBoundingClientRect().bottom - wrap.getBoundingClientRect().top + 14) : 54, bw = n * cw;
     g.append("rect").attr("x", x - 6).attr("y", y - 6).attr("width", bw + 12).attr("height", 44).attr("rx", 6).attr("fill", "#fff").attr("fill-opacity", .88);
     g.append("text").attr("x", x).attr("y", y + 7).attr("font-weight", 700).text(T("legend"));
     stops.forEach(([m, col], i) => {
@@ -1942,7 +2010,7 @@ function drawFeatures() {
   for (const cat of CATS) {
     for (const it of cat.items) {
       const decoy = quiz.on && quiz.decoys.has(it.id);
-      if (!decoy && !inSheet(it)) continue;
+      if (!quiz.on && !inSheet(it)) continue;
       if (quiz.on && ((!decoy && !quiz.ids.includes(it.id)) || (quiz.region && regionOf(it) !== quiz.region))) continue;
       const geom = geomOf(it);
       const k = cat.kind;
@@ -2253,8 +2321,9 @@ function addLabel(it, cat, lonlat, mode) {
     // 位置題：作答中不顯示任何地名；評分後顯示地名，答對綠、答錯紅
     // 干擾用的地形：一直不顯示地名
     if ((place && !quiz.graded) || mode.decoy) { l0 = true; }
-    const shownTxt = place ? nameOf(it) : !ans ? "？" : quiz.mode === "type" ? typeName(ans) : nameOf(ITEM.get(ans));
-    const right = quiz.graded && ans === quizKey(it), wrong = quiz.graded && !right;
+    const shownTxt = place ? nameOf(it) : !ans ? "？" : quiz.mode === "type" ? typeName(ans)
+      : quiz.mode === "write" ? ([...ans].length > 16 ? [...ans].slice(0,15).join("")+"…" : ans) : nameOf(ITEM.get(ans));
+    const right = quiz.graded && quizRight(it), wrong = quiz.graded && !right;
     const tw = lg.append("text").attr("font-size", fs).attr("stroke-width", 0).text(shownTxt);
     const w1 = Math.max(46, tw.node().getComputedTextLength() + 16);
     let w2 = 0, tc = null;
@@ -2266,6 +2335,7 @@ function addLabel(it, cat, lonlat, mode) {
     lg.insert("rect", "text").attr("class", "qbox" + (ans ? " filled" : "")).attr("x", 0).attr("y", -fs - 3).attr("width", x)
       .attr("height", fs + 9 + (tc ? fs + 4 : 0)).attr("rx", 4)
       .attr("stroke", wrong ? "#c62828" : right ? "#2e7d32" : null).attr("stroke-width", quiz.graded ? 2 : null);
+    if (quiz.mode === "write" && ans && ans !== shownTxt) lg.append("title").text(ans);
     tw.attr("x", x / 2).attr("y", 0).attr("text-anchor", "middle").attr("fill", wrong ? "#c62828" : right ? "#2e7d32" : ans ? "#1e2a23" : "#8a958d")
       .attr("text-decoration", wrong && ans && !place ? "line-through" : null);
     if (tc) tc.attr("x", x / 2).attr("y", fs + 4).attr("text-anchor", "middle");
@@ -2540,7 +2610,7 @@ function speakDevice(it, lg) {
 const $ = (id) => document.getElementById(id);
 function renderTabs() {
   updateCount();
-  const tabs = $("tabs"); tabs.textContent = "";
+  const tabs = $("tabs"); tabs.textContent = ""; $("mobileCat").replaceChildren();
   if (!shownItems(CATS.find((c) => c.id === state.cat)).length) state.cat = CATS.find((c) => shownItems(c).length).id;
   for (const cat of CATS) {
     const vis = shownItems(cat);
@@ -2553,11 +2623,12 @@ function renderTabs() {
     b.querySelector(".sw").style.background = cat.color;
     b.children[1].textContent = catLabel(cat);
     b.onclick = () => {
-      // 手機：點目前展開中的分類＝收合；點其他分類＝展開
-      listOpen = !(cat.id === state.cat && listOpen);
+      // 手機由下拉選單觸發同一套分類切換
+      listOpen = true;
       state.cat = cat.id; state.found = null; persist(); renderTabs(); renderItems();
     };
     tabs.appendChild(b);
+    $("mobileCat").add(new Option(catLabel(cat) + "  " + n + "/" + vis.length, cat.id, false, cat.id === state.cat));
     lockEl(b.children[1], [cat.label, CAT_ZH[cat.id]]);
   }
 }
@@ -2579,7 +2650,7 @@ function renderTypes(cat, vis) {
   }
 }
 // 手機的清單展開狀態（電腦版一律展開，CSS 只在窄畫面套用收合）
-let listOpen = false;
+let listOpen = true;
 function renderItems() {
   const cat = CATS.find((c) => c.id === state.cat);
   const vis = shownItems(cat);
@@ -2612,7 +2683,7 @@ function setSheet(open) { $("sheet").classList.toggle("open", open); $("btnSheet
 $("btnSheet").onclick = () => setSheet(!$("sheet").classList.contains("open"));
 $("btnSheetClose").onclick = () => setSheet(false);
 document.addEventListener("keydown", (e) => {
-  if (e.key !== "Escape") return;
+  if (e.key !== "Escape" || e.isComposing || $("hub").open) return;
   setSheet(false); closePicker(); $("sugg").hidden = true;
   // 測驗形式、結束確認、結果卡、白地圖輸出
   for (const id of ["quizDlg", "exitDlg", "qResult", "printDlg", "modal"]) if ($(id) && !$(id).hidden) { $(id).hidden = true; if (id === "qResult") declutter(); }
@@ -2731,6 +2802,7 @@ function gotoItem(it) {
   state.cat = it.cat.id; state.found = it.id; listOpen = true;
   $("q").value = nameOf(it); $("sugg").hidden = true;
   persist(); renderTabs(); renderItems(); drawFeatures();
+  if (!state.sel.has(it.id)) toast(T("searchHint"));
   const chip = document.querySelector("#items .chip.found");
   if (chip) chip.scrollIntoView({ block: "nearest", behavior: "smooth" });
   const tab = $("tab-" + it.cat.id); if (tab) tab.scrollIntoView({ inline: "nearest", block: "nearest" });
@@ -3257,6 +3329,7 @@ function quizStatus() {
 function renderQuizBar() {
   $("quizBar").hidden = !quiz.on;
   document.body.classList.toggle("quiz", quiz.on);
+  $("panel").inert = quiz.on;
   if (!quiz.on) return;
   $("quizStatus").textContent = quizStatus();
   $("qCheck").disabled = quiz.graded;
@@ -3293,12 +3366,12 @@ function openQuizDlg() {
   $("qmType").disabled = sel.filter((it) => it.t).length < 2;
   setSheet(false); $("quizDlg").hidden = false;
 }
-// only：只考這些地形（「まちがえた所だけもう一度」）
-function startQuiz(mode, only = null) {
+// only：只考這些地形（錯題與未答題）
+function startQuiz(mode, only = null, review = false) {
   $("quizDlg").hidden = true; $("qResult").hidden = true;
   const ids = only || ITEM_LIST.filter((it) => state.sel.has(it.id) && shown(it) && (mode !== "type" || it.t)).map((it) => it.id);
-  if (ids.length < 2) { toast(T("quizNeed")); return; }
-  quiz.on = true; quiz.mode = mode; quiz.graded = false; quiz.ids = ids; quiz.answers = new Map();
+  if (ids.length < (review ? 1 : 2)) { toast(T("quizNeed")); return; }
+  quiz.on = true; quiz.mode = mode; quiz.graded = false; quiz.ids = ids; quiz.answers = new Map(); quiz.review = review;
   quiz.pool = d3.shuffle(ids.slice());
   // 題目分布在多個地方時依地方分段，從第一個地方開始
   const rs = new Set(ids.map((id) => regionOf(ITEM.get(id))));
@@ -3306,7 +3379,7 @@ function startQuiz(mode, only = null) {
   quiz.region = quiz.regions.length > 1 ? quiz.regions[0] : null;
   // 位置題：同分類、同地方的其他地形也畫出來（不出題、不顯示地名），只靠顏色或形狀猜不到答案
   const cats = new Set(ids.map((id) => ITEM.get(id).cat.id));
-  quiz.decoys = new Set(mode !== "place" ? [] : ITEM_LIST.filter((it) => cats.has(it.cat.id) && !ids.includes(it.id) && shown(it) && rs.has(regionOf(it))).map((it) => it.id));
+  quiz.decoys = new Set(mode !== "place" ? [] : ITEM_LIST.filter((it) => cats.has(it.cat.id) && !ids.includes(it.id) && (review || shown(it)) && rs.has(regionOf(it))).map((it) => it.id));
   setSheet(false); closePicker();
   renderQuizBar(); drawFeatures(); zoomToQuiz();
 }
@@ -3316,6 +3389,9 @@ function exitQuiz() {
   closePicker(); renderQuizBar(); drawFeatures();
 }
 function closePicker() { $("picker").hidden = true; svg.selectAll(".qbox.active").classed("active", false); }
+function typeChoices(target) {
+  return TYPE_ORDER.filter(t => target.cat.items.some(it => it.t === t));
+}
 function openPicker(target, ev, lg) {
   if (quiz.graded) { toast(T("quizDone")); return; }
   // 標示正在作答的格子
@@ -3329,13 +3405,35 @@ function openPicker(target, ev, lg) {
     c.onclick = () => { quiz.answers.delete(target.id); closePicker(); renderQuizBar(); drawFeatures(); };
     list.appendChild(c);
   }
+  if (quiz.mode === "write") {
+    $("pickTitle").textContent = T("qmWrite");
+    const form = el("form"), input = el("input"), save = el("button",bi("確定","決定"),"btn primary");
+    input.id = "typedAnswer"; input.maxLength = 40; input.autocomplete = "off";
+    input.placeholder = input.ariaLabel = bi("全名或假名","地名・よみ");
+    input.value = cur || ""; input.required = true;
+    save.type = "submit";
+    let composing = false;
+    input.oncompositionstart = () => composing = true;
+    input.oncompositionend = () => composing = false;
+    form.onsubmit = e => {
+      e.preventDefault();
+      const value = input.value.trim();
+      if (composing || !answerForm(value) || !quiz.on || quiz.graded || quiz.mode !== "write") return;
+      quiz.answers.set(target.id,value);
+      closePicker(); renderQuizBar(); drawFeatures();
+    };
+    form.append(input,save); list.prepend(form);
+    showPicker(ev); input.focus(); input.select();
+    return;
+  }
   const inR = (id) => !quiz.region || regionOf(ITEM.get(id)) === quiz.region;
-  // 類型題：選項是這一段題目中出現的類型（可重複使用）
-  let free = quiz.mode === "type" ? TYPE_ORDER.filter((t) => quiz.ids.some((id) => inR(id) && ITEM.get(id).t === t))
+  $("pickTitle").textContent = T(quiz.mode === "type" ? "quizPickType" : "quizPick");
+  // 同分類的完整類型，不受出題地方、等級或勾選數影響。
+  let free = quiz.mode === "type" ? typeChoices(target)
     : quiz.pool.filter((id) => !used.has(id) && inR(id));
   if (quiz.mode === "name") {
     // 干擾選項：和這一格同分類、同地方、沒出題的地形（這個地方沒有時改用全國），用過的一樣從清單拿掉
-    const same = ITEM_LIST.filter((it) => it.cat.id === target.cat.id && !quiz.ids.includes(it.id) && shown(it) && !used.has(it.id));
+    const same = ITEM_LIST.filter((it) => it.cat.id === target.cat.id && !quiz.ids.includes(it.id) && (quiz.review || shown(it)) && !used.has(it.id));
     let extra = same.filter((it) => (quiz.region ? [quiz.region] : quiz.regions).includes(regionOf(it)));
     if (!extra.length) extra = same;
     free = [...free, ...extra.map((it) => it.id)].sort((a, b) => kanaOf(ITEM.get(a)).localeCompare(kanaOf(ITEM.get(b)), "ja"));
@@ -3346,8 +3444,12 @@ function openPicker(target, ev, lg) {
     b.onclick = () => { quiz.answers.set(target.id, id); closePicker(); renderQuizBar(); drawFeatures(); };
     list.appendChild(b);
   }
+  showPicker(ev);
+}
+function showPicker(ev) {
   const pk = $("picker");
   pk.hidden = false;
+  $("pickList").scrollTop = 0;
   if (window.innerWidth > 640 && ev) {
     const x = Math.min(window.innerWidth - pk.offsetWidth - 8, Math.max(8, ev.clientX + 8));
     const y = Math.min(window.innerHeight - pk.offsetHeight - 8, Math.max(8, ev.clientY + 8));
@@ -3356,7 +3458,7 @@ function openPicker(target, ev, lg) {
 }
 $("pickClose").onclick = closePicker;
 $("btnQuiz").onclick = openQuizDlg;
-for (const [id, m] of [["qmName", "name"], ["qmPlace", "place"], ["qmType", "type"]]) $(id).onclick = () => startQuiz(m);
+for (const [id, m] of [["qmName", "name"], ["qmWrite", "write"], ["qmPlace", "place"], ["qmType", "type"]]) $(id).onclick = () => startQuiz(m);
 $("qmCancel").onclick = () => ($("quizDlg").hidden = true);
 // 位置題：點地圖作答（拖曳縮放後的 click 由 d3-zoom 擋掉）
 $("map").addEventListener("click", (e) => {
@@ -3375,29 +3477,54 @@ $("map").addEventListener("click", (e) => {
 // 答案合わせ：地圖上標出對錯，並顯示結果卡（可只重考答錯的，或把答錯的地形留在地圖上複習）
 const quizWrong = () => quiz.ids.filter((id) => !quizRight(ITEM.get(id)));
 $("qCheck").onclick = () => {
+  const pending = quiz.ids.length - quiz.answers.size;
+  if (!pending) return gradeQuiz();
+  closePicker();
+  askQuiz("check", T("quizPending", pending), "quizCheck");
+};
+function gradeQuiz() {
+  if (!quiz.on || quiz.graded) return;
+  recordAnswers();
   quiz.graded = true; closePicker(); renderQuizBar(); drawFeatures();
   const total = quiz.ids.length, wrong = quizWrong(), c = total - wrong.length;
   $("qrScore").textContent = `${c} / ${total}`;
   const blank = wrong.filter((id) => !quiz.answers.has(id)).length;
   $("qrMsg").textContent = wrong.length ? T("qrWrong", wrong.length - blank, blank) : T("qrAll");
-  // 測驗至少要 2 題，只錯 1 題時不顯示重考按鈕
-  $("qrRetry").hidden = wrong.length < 2;
+  // 複習模式可只做一題，原始測驗仍至少兩題。
+  $("qrRetry").hidden = wrong.length < (quiz.review ? 1 : 2);
   $("qrSelect").hidden = !wrong.length;
   $("qResult").hidden = false;
   declutter();
-};
-$("qrRetry").onclick = () => startQuiz(quiz.mode, quizWrong());
+}
+$("qrRetry").onclick = () => startQuiz(quiz.mode, quizWrong(), quiz.review);
 $("qrSelect").onclick = () => {
   const wrong = quizWrong();
   exitQuiz();
-  state.sel = new Set(wrong); state.prefs.clear(); renderPrefs(); changed();
+  if (quiz.review) addSelection(wrong.map(id=>ITEM.get(id)));
+  else { state.sel = new Set(wrong); state.prefs.clear(); renderPrefs(); changed(); }
   zoomToGeom({ type: "FeatureCollection", features: wrong.map((id) => ITEM.get(id)).map((it) => geomOf(it) || (it.c ? { type: "Point", coordinates: it.c } : null)).filter(Boolean).map((g) => ({ type: "Feature", geometry: g })) });
 };
 $("qrClose").onclick = () => { $("qResult").hidden = true; declutter(); };
 // 誤觸保護：還沒對答案時先確認
-$("qExit").onclick = () => { if (quiz.graded) exitQuiz(); else $("exitDlg").hidden = false; };
+function askQuiz(action, title, buttonKey) {
+  const dlg = $("exitDlg");
+  dlg.dataset.action = action;
+  $("exitTitle").textContent = title;
+  $("exitYes").textContent = T(buttonKey);
+  dlg.hidden = false;
+  $("exitNo").focus();
+}
+$("qExit").onclick = () => {
+  if (quiz.graded) exitQuiz();
+  else askQuiz("exit", T("quizExitAsk"), "quizExit");
+};
 $("exitNo").onclick = () => ($("exitDlg").hidden = true);
-$("exitYes").onclick = () => { $("exitDlg").hidden = true; exitQuiz(); };
+$("exitYes").onclick = () => {
+  const dlg = $("exitDlg");
+  dlg.hidden = true;
+  if (dlg.dataset.action === "check") gradeQuiz();
+  else exitQuiz();
+};
 $("qSave").onclick = async () => {
   // 測驗結果圖：地圖上的作答內容＋左上角分數
   const t = svg.append("text").attr("class", "score").attr("x", 14).attr("y", 30).text(`${T("quizTitle")}　${quizStatus()}`);
@@ -3422,6 +3549,7 @@ $("btnShare").onclick = () => {
 $("zIn").onclick = () => zsel.transition().duration(250).call(zoom.scaleBy, 1.6);
 $("zOut").onclick = () => zsel.transition().duration(250).call(zoom.scaleBy, 1 / 1.6);
 $("zAll").onclick = () => {
+  focusLabel = "";
   const a = projection(FIT_ALL[0]), b = projection(FIT_ALL[1]);
   const x0 = Math.min(a[0], b[0]), x1 = Math.max(a[0], b[0]), y0 = Math.min(a[1], b[1]), y1 = Math.max(a[1], b[1]);
   const k = Math.min((W - 40) / (x1 - x0), (H - 40) / (y1 - y0));
@@ -3464,6 +3592,7 @@ function applyLang() {
   $("kanaOpt").classList.toggle("invis", L === "zh");
   for (const [id, m] of [["mSimple", "simple"], ["mDetail", "detail"]]) $(id).setAttribute("aria-pressed", String(state.mode === m));
   $("reliefOpt").hidden = !RELIEF;
+  studyLang();
   $("optRelief").checked = state.relief === "color";
   $("optReliefGray").checked = state.relief === "gray";
   $("opacityOpt").hidden = !state.relief;
@@ -3744,24 +3873,26 @@ const SOURCES = [
 const GUIDE = [
   { demo: 0, ja: ["地形を選ぶ", ["上の分類（山脈・山地、火山…）を選ぶと、その分類の地形が一覧に出ます。チェックを入れると地図に表示されます。", "地形を1つ選ぶと、地図がその場所へ移動します。", "「すべて選択」「選択を解除」は表示中の分類だけに効きます。", "オレンジの「すべて解除」は、すべての分類の選択を一度に消します。", "「基本・拡張1・拡張2」で、一覧に出す地形のレベルを絞れます。"]],
     zh: ["選擇地形", ["點上方的分類（山脈・山地、火山…），清單會列出該分類的地形，勾選後就會顯示在地圖上。", "勾選一個地形時，地圖會移到該處。", "「本類全選」「本類取消」只作用在目前的分類。", "橘色的「全部清除」會一次清除所有分類的勾選。", "用「主要・擴充1・擴充2」篩選清單中顯示的地形等級。"]] },
+  { textOnly:true, ja:["学習と復習",["「学習」→「地方・テーマ」で地方・分類・レベルを選びます。テーマは条件の例です。追加しても選択中の地形は残ります。","「地形一覧・詳細」では読みや別名で検索し、地図に追加できます。","「学習記録・復習」で出題形式ごとに復習できます。記録はこのブラウザだけに保存します。初期版は再読み込みで消えます。","白地図の保存、共有、使い方は「その他」にあります。"]],
+    zh:["學習與複習",["在「學習」的「地方與主題」選擇地方、分類與等級，或點主題套用範例條件。加入時保留原勾選。","在「地形索引與詳情」用讀音或別名搜尋，查看資料並加入地圖。","「學習紀錄與複習」依題型安排複習，紀錄只保存在目前瀏覽器，初始版重新整理就會清除。","白地圖、分享和使用教學在「更多」裡。"]] },
   { mock: "search", ja: ["地名を検索", ["上の検索欄に、漢字・ひらがな・中国語（繁体字）で入力できます。例：「関東」「かんとう」「關東」。", "候補を選ぶと、その地形の分類に切り替わり、一覧で強調表示されます。チェックは自分で入れます。"]],
     zh: ["搜尋地名", ["上方的搜尋欄可以輸入漢字、平假名或繁體中文，例如「関東」「かんとう」「關東」。", "選擇候選項目後，會切換到該地形的分類並在清單中標示出來，勾選需要自己點。"]] },
   { mock: "voice", ja: ["読み方を聞く・字を確かめる", ["地図の地名をタップ（クリック）すると、日本語の読みが流れます。", "マウスを地名に乗せると、漢字とふりがなを大きく表示します。字の形を確かめたいときに。", "地図の振り仮名は「表示設定」の「ふりがな」で消せます。"]],
-    zh: ["聽讀音・看清楚字形", ["點地圖上的地名，會播放日語讀音。", "滑鼠移到地名上，會放大顯示中文名稱和日文假名，方便看清楚字怎麼寫。", "地圖上的振假名只在日文介面顯示。"]] },
+    zh: ["聽讀音・看清楚字形", ["點地名可聽目前介面語言的讀音，切到日文即可聽日語。", "滑鼠移到地名上，會放大顯示中文名稱和日文假名，方便看清楚字怎麼寫。", "地圖上的振假名只在日文介面顯示。"]] },
   { mock: "view", ja: ["表示設定", ["「簡易」は手描きの概略範囲、「推定範囲」は国の土地分類データから本サイトが判定した範囲です。どちらも公式の境界ではありません。", "起伏図（カラー／グレー）を重ねると、地形の範囲は斜線で表示されます。「地形の不透明度」で濃さを変えられます。", "プレート境界、地名、ふりがな、県境の表示を切り替えられます。"]],
     zh: ["顯示設定", ["「簡易」是手繪的概略範圍，「推定範圍」是本站依日本官方土地分類資料判定的範圍，兩者都不是官方邊界。", "疊上起伏圖（彩色／灰階）時，地形範圍改用斜線表示，可用「地形不透明度」調整深淺。", "可切換板塊邊界、地名、縣界的顯示。"]] },
   { mock: "prefs", ja: ["都道府県で選ぶ", ["パネル下の「都道府県」を開いて県を選ぶと、その県に一部でもかかる地形をすべて選択し、地図がその県へ移動します。", "もう一度押すと解除されます。ほかに選んでいる県にかかる地形は残ります。"]],
     zh: ["依都道府縣勾選", ["展開面板下方的「都道府縣」並點選某縣，只要有一部分在該縣內的地形都會一起勾選，地圖也會移到該縣。", "再點一次即取消；同時屬於其他已選縣的地形會保留。"]] },
-  { demo: 1, ja: ["テストで確認", ["地形を2つ以上選んでから「テスト」を押し、出題形式を選びます。", "地名を答える：地図の空欄をタップして、候補から地名を選びます。", "場所を答える：出題された地名の場所を地図でタップします。答えた時点では正解・不正解は表示されません。", "種類を答える：カルデラ湖・扇状地など、種類のある地形だけが出題されます。", "「答え合わせ」で採点します。結果から「まちがえた所だけもう一度」や「まちがえた地形を地図に表示」を選べます。"]],
-    zh: ["用測驗確認", ["先勾選 2 個以上的地形，再按「測驗」選擇題型。", "回答地名：點地圖上的空格，從候選中選出地名。", "回答位置：依題目在地圖上點出位置。作答當下不會顯示對錯。", "回答類型：只考有類型的地形，例如破火山口湖、沖積扇。", "按「對答案」評分。結果卡可選「只重考答錯的」或「在地圖上顯示答錯的地形」。"]] },
+  { demo: 1, ja: ["テストで確認", ["地形を2つ以上選んでから「テスト」を押し、出題形式を選びます。", "地図の空欄を押して地名を選びます。「地名を入力」では日本語・中国語の地名または読みを入力し、決定を押します。", "場所を答える：出題された地名の場所を地図でタップします。答えた時点では正解・不正解は表示されません。", "種類を答える：カルデラ湖・扇状地など、種類のある地形だけが出題されます。", "「答え合わせ」で採点します。不正解・未回答の地形を地図で復習できます。通常は計2問から、復習時は1問から解き直せます。"]],
+    zh: ["用測驗確認", ["先勾選 2 個以上的地形，再按「測驗」選擇題型。", "回答地名可從候選選出地名。「輸入地名」則填入完整中日文名稱或假名，按確定。", "回答位置：依題目在地圖上點出位置。作答當下不會顯示對錯。", "回答類型：只考有類型的地形，例如破火山口湖、沖積扇。", "按「對答案」評分。可在地圖上複習錯題與未答題，一般測驗合計 2 題以上即可重考，複習模式可單題重考。"]] },
   { demo: 2, ja: ["グループに保存", ["パネル下の「グループ」を開き、名前を入れて「今の選択を保存」を押します。", "保存したグループを押すと、その選択に切り替わります。同じ名前で保存すると上書き、×で削除です。", "グループはこのブラウザに保存されます。"]],
     zh: ["存成群組", ["展開面板下方的「群組」，輸入名稱後按「儲存目前勾選」。", "點已儲存的群組就會切換成那組勾選；用相同名稱儲存會覆蓋，按 × 刪除。", "群組儲存在這個瀏覽器中。"]] },
-  { mock: "export", ja: ["画像・白地図の保存", ["「画像を保存」：今見ている地図を PNG 画像で保存します（操作ボタンは入りません）。", "「白地図を保存」：地名の代わりに番号を付けた印刷用の白地図を作ります。作答欄と解答付きで、PDF・PNG、用紙の向き、白黒／カラーを選べます。"]],
-    zh: ["輸出圖片・白地圖", ["「輸出圖片」：把目前看到的地圖存成 PNG 圖片（不含操作按鈕）。", "「輸出白地圖」：製作以編號取代地名的列印用白地圖，附作答欄與解答，可選 PDF 或 PNG、紙張方向、黑白或彩色。"]] },
-  { mock: "share", ja: ["リンクを共有", ["「リンクを共有」で、今の選択と表示設定をリンクにしてコピーします。", "リンクを開いた人には同じ地図が表示されます（Claude 上で開いたときはこのボタンはありません）。"]],
-    zh: ["分享連結", ["按「分享連結」會把目前的勾選與顯示設定做成連結並複製。", "打開連結的人會看到同樣的地圖（在 Claude 上開啟時沒有這個按鈕）。"]] },
-  { mock: "map", ja: ["地図の操作", ["ドラッグで移動、ホイールまたは2本指で拡大・縮小します。右上の＋／－でも操作でき、「全体」で日本全体に戻ります。", "パネルが上、地図が下に並ぶ幅では、ホイールはページのスクロールになります。地図の拡大・縮小は Ctrl＋ホイールで。", "重なる地名はいったん隠れ、拡大すると表示されます。", "範囲の外に置かれた地名は、線で範囲内の点とつながっています。", "パネル右上の「«」でパネルを閉じると、地図を広く使えます。"]],
-    zh: ["地圖操作", ["拖曳移動，用滾輪或雙指縮放；也可以用右上角的＋／－，「全域」回到日本全圖。", "面板在上、地圖在下的寬度時，滾輪會捲動頁面；縮放地圖請用 Ctrl＋滾輪。", "重疊的地名會先隱藏，放大後就會顯示。", "放在範圍外的地名，會用線連到範圍內的點。", "按面板右上的「«」收起面板，地圖可以用得更寬。"]] },
+  { mock: "export", ja: ["画像・白地図の保存", ["「画像を保存」：今見ている地図を PNG 画像で保存します（操作ボタンは入りません）。", "「その他」→「白地図を保存」：地名の代わりに番号を付けた印刷用の白地図を作ります。作答欄と解答付きで、PDF・PNG、用紙の向き、白黒／カラーを選べます。"]],
+    zh: ["輸出圖片・白地圖", ["「輸出圖片」：把目前看到的地圖存成 PNG 圖片（不含操作按鈕）。", "「更多」→「輸出白地圖」：製作以編號取代地名的列印用白地圖，附作答欄與解答，可選 PDF 或 PNG、紙張方向、黑白或彩色。"]] },
+  { mock: "share", ja: ["リンクを共有", ["「その他」→「リンクを共有」で、今の選択と表示設定をリンクにしてコピーします。", "リンクを開いた人には同じ地図が表示されます（Claude 上で開いたときはこのボタンはありません）。"]],
+    zh: ["分享連結", ["按「更多」→「分享連結」會把目前的勾選與顯示設定做成連結並複製。", "打開連結的人會看到同樣的地圖（在 Claude 上開啟時沒有這個按鈕）。"]] },
+  { mock: "map", ja: ["地図の操作", ["ドラッグで移動、ホイールまたは2本指で拡大・縮小します。右上の＋／－でも操作でき、「全体」で日本全体に戻ります。", "パネルが上、地図が下に並ぶ幅では、ホイールはページのスクロールになります。地図の拡大・縮小は Ctrl＋ホイールで。", "非表示の件数を押すと一覧から地名を探せます。右上の「起伏」で背景を切り替えます。", "範囲の外に置かれた地名は、線で範囲内の点とつながっています。", "パネル右上の「«」でパネルを閉じると、地図を広く使えます。"]],
+    zh: ["地圖操作", ["拖曳移動，用滾輪或雙指縮放；也可以用右上角的＋／－，「全域」回到日本全圖。", "面板在上、地圖在下的寬度時，滾輪會捲動頁面；縮放地圖請用 Ctrl＋滾輪。", "點未顯示的數量可查詢地名並定位。右上角「起伏」可輪流切換底圖。", "放在範圍外的地名，會用線連到範圍內的點。", "按面板右上的「«」收起面板，地圖可以用得更寬。"]] },
   { links: true, ja: ["出典・関連サイト", ["この地図は学習用の概略図です。正確な位置や境界、災害の情報は下のサイトで確かめてください。"]],
     zh: ["資料來源與相關網站", ["本地圖為學習用的概略圖。需要正確位置、邊界或災害資訊時，請到下列網站確認。"]] },
 ];
@@ -3775,8 +3906,8 @@ function renderGuide() {
   $("gText").innerHTML = html;
   $("gPrev").disabled = guideIdx === 0; $("gNext").disabled = guideIdx === GUIDE.length - 1;
   tourAnims.forEach((a) => a.cancel()); tourAnims = [];
-  const st = $("guideStage"); st.innerHTML = ""; st.hidden = !!sec.links;
-  if (!sec.links) (sec.mock ? GUIDE_MOCK[sec.mock] : tourDemo[sec.demo])(st);
+  const st = $("guideStage"); st.innerHTML = ""; st.hidden = !!(sec.links || sec.textOnly);
+  if (!sec.links && !sec.textOnly) (sec.mock ? GUIDE_MOCK[sec.mock] : tourDemo[sec.demo])(st);
   const cur = $("guideNav").querySelector('[aria-current="true"]');
   if (cur) cur.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
@@ -3805,6 +3936,268 @@ document.addEventListener("keydown", (e) => {
   else if (e.key === "ArrowRight") $("tourNext").click();
 });
 
+// 共用學習視窗。清單只保留當頁的 DOM。
+function bi(zh, ja) { return state.lang === "zh" ? zh : ja; }
+function el(tag, str, cls) {
+  const n = document.createElement(tag);
+  if (str != null) n.textContent = str;
+  if (cls) n.className = cls;
+  return n;
+}
+function action(str, fn, primary = false) {
+  const b = el("button", str, primary ? "btn primary" : "btn");
+  b.type = "button"; b.onclick = fn;
+  return b;
+}
+const hub = $("hub"), content = $("hubBody");
+function page(title, back, tools = false) {
+  delete hub.dataset.progress;
+  content.replaceChildren();
+  $("toolMenu").hidden = !tools;
+  $("hubTitle").textContent = title;
+  $("hubBack").hidden = !back;
+  $("hubBack").onclick = back || null;
+  $("hubBack").ariaLabel = bi("返回","戻る");
+  if (!hub.open) hub.showModal();
+  hub.scrollTop = 0;
+  $("hubClose").focus({preventScroll:true});
+}
+$("hubClose").onclick = () => hub.close();
+$("toolMenu").addEventListener("click", e => { if (e.target.closest("button")) hub.close(); },true);
+$("more").onclick = () => page($("more").textContent,null,true);
+$("mobileCat").onchange = e => $("tab-" + e.target.value).click();
+function studyLang() {
+  $("learn").textContent = bi("學習","学習");
+  $("more").textContent = bi("更多","その他");
+  const b = $("terrainLayer");
+  b.textContent = state.relief === "gray" ? bi("灰階","灰色") : state.relief ? bi("彩色","カラー") : bi("起伏","起伏");
+  b.dataset.on = String(!!state.relief);
+  b.title = b.ariaLabel = bi("切換底圖：一般、灰階、彩色","背景を切替：通常・グレー・カラー");
+}
+$("terrainLayer").onclick = () => {
+  state.relief = !state.relief ? "gray" : state.relief === "gray" ? "color" : "";
+  persist(); applyLang(); drawFeatures();
+  toast(state.relief ? T(state.relief === "gray" ? "reliefGray" : "reliefColor") : bi("一般地圖","通常の地図"));
+};
+function locate(it) {
+  hub.close(); setSheet(false); focusLabel = it.id;
+  zoomToItem(it); declutter(); toast(nameOf(it));
+}
+function indexTerm(x) {
+  return toHira(toJa(x.normalize("NFKC").trim())).replace(/[\s、,・]/gu,"");
+}
+function indexMatch(it,term) {
+  return !term || [it.n,it.zh,it.k,...(it.a||[])].some(x=>indexTerm(x).includes(term));
+}
+function browse(items, choose, extra = it => catLabel(it.cat), initial = "", offset = 0) {
+  const q = el("input"), list = el("div",null,"hlist"), nav = el("div",null,"hrow");
+  q.type = "search"; q.placeholder = q.ariaLabel = T("searchPh");
+  content.append(q,nav,list);
+  function show(i) {
+    const term = indexTerm(q.value);
+    const matches = items.filter(it=>indexMatch(it,term));
+    const prev = action("‹",()=>show(i-20)), next = action("›",()=>show(i+20));
+    prev.ariaLabel = bi("上一頁","前へ"); next.ariaLabel = bi("下一頁","次へ");
+    prev.disabled = i === 0; next.disabled = i+20 >= matches.length;
+    nav.replaceChildren(prev,el("small",matches.length ? (i+1)+"–"+Math.min(i+20,matches.length)+" / "+matches.length : T("searchNone")),next);
+    list.replaceChildren();
+    for (const it of matches.slice(i,i+20)) {
+      const b = action(nameOf(it),()=>choose(it,q.value,i));
+      b.append(el("small",extra(it))); list.append(b);
+    }
+    list.scrollTop = 0;
+  }
+  q.value = initial; q.oninput = () => show(0); show(offset);
+}
+$("dcHint").onclick = () => {
+  declutter();
+  page(bi("未顯示的地名","非表示の地名"));
+  content.append(el("p",bi("包含重疊或超出畫面的地名。點選即可定位。","重なりや画面外の地名です。選ぶとその場所へ移動します。")));
+  browse(omitted,locate);
+};
+function learnMenu() {
+  page($("learn").textContent);
+  content.append(action(bi("地方與主題","地方・テーマ"),regionsPage,true),
+    action(bi("地形索引與詳情","地形一覧・詳細"),()=>allTerrain()));
+  content.append(action(bi("學習紀錄與複習","学習記録・復習"),()=>progressPage()));
+}
+$("learn").onclick = learnMenu;
+// 都道府縣代碼，與測驗及白地圖的單一分區規則分開。
+const areas = [
+  [1,1,"北海道","北海道"], [2,7,"東北","東北"], [8,14,"關東","関東"],
+  [15,23,"中部","中部"], [24,30,"近畿","近畿"], [31,35,"中國","中国"],
+  [36,39,"四國","四国"], [40,47,"九州・沖繩","九州・沖縄"]
+];
+function areaMatch(it, area) {
+  return !area || (PREFS_OF[it.id] || []).some(p => p >= area[0] && p <= area[1]);
+}
+function addSelection(items) {
+  for (const it of items) {
+    state.sel.add(it.id);
+    state["lv"+it.lv] = true;
+  }
+  for (const [id,key] of LV_BOX) $(id).checked = state[key];
+  changed();
+}
+function fitItems(items) {
+  const features = items.map(it => geomOf(it) || (it.c && {type:"Point",coordinates:it.c}))
+    .filter(Boolean).map(geometry=>({type:"Feature",geometry}));
+  if (features.length) zoomToGeom({type:"FeatureCollection",features});
+}
+function selectField(title, entries) {
+  const s = el("select");
+  s.ariaLabel = title;
+  entries.forEach(([v,n])=>s.add(new Option(n,v)));
+  return s;
+}
+function regionsPage() {
+  page(bi("地方與主題","地方・テーマ"),learnMenu);
+  const area = selectField(bi("地方","地方"),[["",bi("全國","全国")],...areas.map((a,i)=>[i,bi(a[2],a[3])])]);
+  const cat = selectField(T("cats"),[["",bi("所有分類","すべての分類")],...CATS.map(c=>[c.id,catLabel(c)])]);
+  const lv = selectField(T("levels"),[["",bi("目前勾選的等級","選択中のレベル")],...[1,2,3].map(i=>[i,T("lv"+i)]),["all",bi("所有等級","全レベル")]]);
+  const presets = el("div",null,"hrow"), note = el("p"), summary = el("b"), preview = el("p");
+  let items;
+  const add = action("",()=>{
+    addSelection(items); refresh(); hub.close(); setSheet(false); fitItems(items);
+    toast(bi("地圖已更新，保留原勾選","元の選択を残して地図を更新しました"));
+  },true);
+  function refresh() {
+    const a = areas[area.value];
+    items = ITEM_LIST.filter(it => areaMatch(it,a) && (!cat.value || it.cat.id === cat.value)
+      && (!lv.value ? shown(it) : lv.value === "all" || it.lv === +lv.value));
+    const n = items.filter(it=>!state.sel.has(it.id)).length;
+    const hiddenLevels = [...new Set(items.filter(it=>!shown(it)).map(it=>T("lv"+it.lv)))];
+    summary.textContent = bi("符合條件 ","該当 ") + items.length + bi(" 筆"," 件");
+    preview.textContent = items.slice(0,6).map(nameOf).join("、") + (items.length>6 ? "…" : "");
+    note.textContent = hiddenLevels.length ? bi("同時開啟等級：","同時に表示：")+hiddenLevels.join("、") : "";
+    add.disabled = !items.length;
+    add.textContent = n ? bi("加入地圖 ＋","地図に追加 ＋")+n : bi("在地圖上查看","地図で確認");
+  }
+  for (const [r,c,l] of [["0","lake","all"],["1","river","1"],["2","plain","all"],["3","basin","1"],["","volcano","1"],["","current","all"]]) {
+    const label = [r === "" ? bi("全國","全国") : bi(...areas[r].slice(2)), catLabel(CATS.find(x=>x.id===c)), l==="all"?bi("全等級","全レベル"):T("lv"+l)].join(" · ");
+    presets.append(action(label,()=>{area.value=r;cat.value=c;lv.value=l;refresh();}));
+  }
+  area.onchange = cat.onchange = lv.onchange = refresh;
+  content.append(area,cat,lv,summary,preview,note,add,
+    el("p",bi("保留原勾選。依本站概略縣域關聯篩選，跨區可重複，未歸縣的海域地形請選全國。測驗與白地圖則按單一分區編排。","元の選択を残します。推定した都道府県の範囲により地方間で重複します。所属のない海域は全国で検索。テスト・白地図は各地形を1区分にまとめます。")),
+    el("b",bi("主題範例","テーマ例")),presets);
+  refresh();
+}
+function allTerrain(query="",offset=0) {
+  page(bi("地形索引","地形一覧"),learnMenu);
+  browse(ITEM_LIST,(it,q,i)=>terrainCard(it,()=>allTerrain(q,i)),it=>catLabel(it.cat),query,offset);
+}
+function terrainCard(it,back) {
+  page(nameOf(it),back);
+  const ps = PREF_LIST.filter(p=>(PREFS_OF[it.id]||[]).includes(p.id));
+  const jp = el("b",it.n+"　"+it.k); jp.lang = "ja";
+  content.append(jp,el("div",it.zh),el("p",[catLabel(it.cat),T("lv"+it.lv),it.t && typeName(it.t)].filter(Boolean).join(" · ")));
+  if (it.a?.length) content.append(el("p",bi("搜尋別名：","検索用の別名：")+it.a.join("、")));
+  if (ps.length) content.append(el("div",ps.map(p=>prefName(p,true)).join("、")),el("p",bi("相關都道府縣由本站依概略範圍判定。","都道府県との関係は当サイトによる推定です。")));
+  if (it.src === "gsi") content.append(el("p",bi("位置依據：國土地理院《地名集日本》","位置：国土地理院「地名集日本」")));
+  if (realOf(it)) content.append(el("p",bi("圖形：國土數值情報加工","形状：国土数値情報を加工")));
+  else if (it.union || preciseOf(it)) content.append(el("p",PRECISE_SNAP.has(it.n) ?
+    bi("概略手繪範圍，對齊網格","手描きの概略範囲をメッシュに調整") :
+    bi("本站依地形分類推定範圍，非官方邊界","地形分類から当サイトが推定した範囲（公式の境界ではありません）")));
+  else content.append(el("p",T("note")));
+  for (const [mode,key] of Object.entries(modes)) {
+    const r = progress.get(mode+":"+it.i);
+    if (r) content.append(el("p",T(key)+" · "+r.correct+"/"+r.total+" · "+bi("上次作答 ","前回 ")+new Date(r.last).toLocaleDateString(state.lang==="zh"?"zh-TW":"ja-JP")));
+  }
+  const audio = action(bi("聽中文讀音","読み上げ"),()=>speak(it,d3.select(audio)));
+  content.append(audio,action(state.sel.has(it.id)&&shown(it)?bi("地圖定位","地図で確認"):bi("加入並定位","追加して移動"),()=>{
+    addSelection([it]); locate(it);
+  },true));
+}
+
+// 只存永久編號、題型及統計，不保存輸入內容。
+const intervals = [0,1,3,7,14,30];
+const modes = {name:"qmName", write:"qmWrite", place:"qmPlace", type:"qmType"};
+const logKey = "practice-v1";
+function cleanProgress(data) {
+  const rows = new Map();
+  if (!Array.isArray(data)) return rows;
+  for (const r of data) {
+    if (!r || !BY_ID.has(r.i) || typeof r.mode !== "string" || !Object.hasOwn(modes,r.mode)) continue;
+    if (r.mode === "type" && !BY_ID.get(r.i).t) continue;
+    if (![r.total,r.correct,r.streak,r.last,r.due].every(n=>Number.isSafeInteger(n)&&n>=0)) continue;
+    if (!r.total || r.total > 1e8 || r.correct > r.total || r.streak > r.correct || r.due < r.last || r.due > 8640000000000000) continue;
+    rows.set(r.mode + ":" + r.i,r);
+  }
+  return rows;
+}
+let progress = cleanProgress(LS.get(logKey,[])), unsaved = false;
+function saveProgress() {
+  unsaved = !LS.set(logKey,[...progress.values()]);
+  if (unsaved) toast(bi("無法寫入瀏覽器，紀錄僅本次有效","保存できません。この画面のみ有効です"));
+}
+// 另一分頁可能剛完成測驗或清除紀錄；寫入前重讀，不覆蓋本次尚未存成的紀錄。
+function syncProgress() {
+  if (TEST_MODE || unsaved) return;
+  const latest = cleanProgress(LS.get(logKey,[]));
+  progress.clear();
+  for (const [key,row] of latest) progress.set(key,row);
+}
+function recordAnswers() {
+  syncProgress();
+  const now = Date.now();
+  for (const id of quiz.ids) {
+    if (!quiz.answers.has(id)) continue;
+    const it = ITEM.get(id), key = quiz.mode + ":" + it.i, prev = progress.get(key);
+    const right = quizRight(it), streak = right ? (prev?.streak || 0)+1 : 0;
+    const due = new Date(now);
+    due.setDate(due.getDate()+intervals[Math.min(streak,intervals.length-1)]);
+    progress.set(key,{mode:quiz.mode,i:it.i,total:(prev?.total||0)+1,correct:(prev?.correct||0)+Number(right),streak,last:now,due:+due});
+  }
+  if (quiz.answers.size) saveProgress();
+}
+function progressPage(mode="name",filter="all") {
+  syncProgress();
+  page(bi("學習紀錄與複習","学習記録・復習"),learnMenu);
+  hub.dataset.progress = mode;
+  hub.dataset.filter = filter;
+  const now = Date.now(), all = [...progress.values()];
+  const rows = all.filter(r=>r.mode===mode).sort((a,b)=>a.due-b.due);
+  const due = rows.filter(r=>r.due<=now);
+  const modesBox = selectField(T("quizMode"),Object.entries(modes).map(([m,key])=>{
+    const a = all.filter(r=>r.mode===m);
+    return [m,T(key)+" · "+a.length+bi(" 筆"," 件")+" / "+bi("到期 ","復習 ")+a.filter(r=>r.due<=now).length];
+  }));
+  modesBox.value = mode; modesBox.onchange = ()=>progressPage(modesBox.value);
+  const total = rows.reduce((s,r)=>s+r.total,0), correct = rows.reduce((s,r)=>s+r.correct,0);
+  const review = action(bi("複習到期題目","復習を始める")+" · "+Math.min(20,due.length),()=>{
+    hub.close(); setSheet(false); startQuiz(mode,due.slice(0,20).map(r=>BY_ID.get(r.i).id),true);
+  },true);
+  review.disabled = !due.length;
+  content.append(modesBox,el("b",total ? bi("答對 ","正解 ")+correct+" / "+total+" · "+Math.round(100*correct/total)+"%" : bi("此題型尚無紀錄","この形式の記録はありません")),review);
+  if (rows.length) {
+    const view = selectField(bi("紀錄篩選","記録の絞り込み"),[["all",bi("全部紀錄","すべて")],["due",bi("已到期","復習時期")],["miss",bi("曾經答錯","間違えたことがある")]]);
+    view.value = filter;view.onchange = ()=>progressPage(mode,view.value);
+    content.append(view);
+    const show = filter==="due"?due:filter==="miss"?rows.filter(r=>r.total>r.correct):rows;
+    const stamp = n => new Date(n).toLocaleDateString(state.lang==="zh"?"zh-TW":"ja-JP");
+    browse(show.map(r=>BY_ID.get(r.i)),it=>terrainCard(it,()=>progressPage(mode,filter)), it=>{
+      const r = progress.get(mode+":"+it.i);
+      return r.correct+"/"+r.total+" · "+bi("連對 ","連続正解 ")+r.streak+" · "+(r.due<=now?bi("已到期","要復習"):stamp(r.due));
+    });
+  }
+  content.append(el("p",bi("只統計已交卷的作答，未答不計。答錯立即複習，連續答對後間隔 1、3、7、14、30 天。每回最多 20 題，不改原勾選。","採点済みの回答のみ集計。誤答はすぐ、連続正解なら1・3・7・14・30日後に復習。1回20問まで。元の選択は変わりません。")),
+    el("p",TEST_MODE||unsaved?bi("暫存模式，重新整理後本次紀錄會消失。","一時記録です。再読み込みで今回の記録は消えます。"):bi("只保存在目前瀏覽器，不會加入分享連結。","このブラウザにのみ保存し、共有リンクに含めません。")));
+  if (all.length) content.append(action(bi("清除所有題型紀錄","全形式の記録を消去"),()=>{
+    page(bi("清除學習紀錄？","学習記録を消去しますか？"),()=>progressPage(mode));
+    content.append(el("p",bi("所有題型的作答統計與複習日期將永久移除，勾選和群組會保留。","全形式の成績と復習日を削除します。選択とグループは残ります。")),
+      action(T("cancel"),()=>progressPage(mode)),action(bi("確定清除","消去する"),()=>{
+        if (!LS.set(logKey,[])) {content.append(el("p",bi("清除失敗，請檢查瀏覽器儲存權限。","消去できません。ブラウザの設定をご確認ください。")));return;}
+        progress.clear(); unsaved=false; progressPage(mode);
+      }));
+  }));
+}
+
+if (!TEST_MODE) window.addEventListener("storage",e=>{
+  if (e.key !== null && e.key !== "jpterrain:"+logKey) return;
+  if (hub.open && hub.dataset.progress) progressPage(hub.dataset.progress,hub.dataset.filter);
+  else syncProgress();
+});
 setCollapsed(LS.get("collapsed", false) === true);
 applyLang(); renderTabs(); renderItems(); renderPrefs(); renderGroups(); lockAll();
 openTour(false);
