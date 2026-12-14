@@ -459,6 +459,13 @@ body.quiz #terrainLayer { display:none }
 .actions {display:grid;grid-template-columns:1fr 1.12fr 1fr 1.84fr}
 .actions.secondary {grid-template-columns:1fr 1fr}
 .actions .btn {padding-inline:4px;min-width:0!important}
+@media(max-width:420px){
+  body {padding-inline:7px}
+  #langSw {display:block;min-width:48px;padding:6px 3px}
+  #langSw::before,#langSw[aria-checked="true"] span:last-child,#langSw[aria-checked="false"] span:first-child {display:none}
+  #langSw span {color:var(--accent);font-weight:700}
+  .panel h1 span {min-width:0!important}
+}
 @media(max-width:360px){
   .panel {gap:4px;padding-inline:6px}
   .panel h1 {font-size:13px;letter-spacing:0}
@@ -1829,7 +1836,22 @@ function declutter() {
     else {
       // 只考慮完全在畫面內的位置；沒有時先隱藏（放大後再顯示），避免地名被切掉一半
       const vis = free.filter((c) => inView(c.r));
-      if (vis.length) free = vis; else if (allowHide) free = [];
+      if (vis.length) free = vis;
+      else if (allowHide) free = [];
+      else if (askName()) {
+        // 離島使視野拉遠時，附近候選都放不下才往畫面其他空位找。
+        const [x,y] = transform.apply(l.anchor || l.p);
+        if (x>=0 && y>=0 && x<=W && y<=H) {
+          const more = [];
+          for (let j=5;j+l.bb.h<H-4;j+=12) for (let i=5;i+l.bb.w<W-4;i+=16) {
+            const r = {x0:i,y0:j,x1:i+l.bb.w,y1:j+l.bb.h};
+            if (kept.some(k=>hitRect(r,k)) || pins.some(p=>hitRect(r,p))) continue;
+            const d = Math.round(Math.hypot(i+l.bb.w/2-x,j+l.bb.h/2-y));
+            more.push({r,key:"o"+d+"grid",d});
+          }
+          if (more.length) free = more.sort((a,b)=>a.d-b.d).slice(0,12);
+        }
+      }
       // 評分：蓋到其他範圍越少越好，離錨點越近越好（避免地名飄到遠處）；
       // 上一次的位置仍然可用時加分，縮放時地名才不會在左右上下之間跳來跳去
       let best = Infinity;
@@ -1841,7 +1863,10 @@ function declutter() {
     }
     const hide = allowHide && state.names && !pick;
     moveLabel(l, pick || cs[0]);
-    if (!hide) kept.push((pick || cs[0]).r);
+    if (!hide) {
+      const r = (pick || cs[0]).r;
+      kept.push(quiz.on ? {x0:r.x0-4,y0:r.y0-4,x1:r.x1+4,y1:r.y1+4} : r);
+    }
     l.g.classed("dc", hide);
     if (l.leader) l.leader.classed("dc", hide);
     // 地名被隱藏時符號也一起隱藏，否則相鄰的兩座山會多出一個沒有名字的三角形
@@ -3380,8 +3405,8 @@ function quizStatus() {
   return T("quizProgress", quiz.answers.size, total);
 }
 // 同一地方題目太多時分頁。題號和統計仍屬同一份測驗，切頁不重抽。
-function quizPages(ids, mode) {
-  const n = mode === "place" ? 1 : Math.max(1,Math.ceil(ids.length / 12));
+function quizPages(ids, mode, limit = 12) {
+  const n = mode === "place" ? 1 : Math.max(1,Math.ceil(ids.length / limit));
   const pages = Array.from({length:n},()=>[]);
   ids.forEach((id,i)=>pages[i%n].push(id));
   return pages;
@@ -3459,8 +3484,9 @@ function startQuiz(mode, only = null, review = false) {
   quiz.regions = REGIONS.map((r) => r.id).filter((r) => rs.has(r));
   quiz.region = quiz.regions.length > 1 ? quiz.regions[0] : null;
   quiz.at = new Map();
+  const pageSize = wrap.clientWidth <= 640 ? 7 : 12;
   quiz.pages = new Map((quiz.region ? quiz.regions : [null]).map(r =>
-    [r,quizPages(ids.filter(id=>!r || regionOf(ITEM.get(id))===r),mode)]));
+    [r,quizPages(ids.filter(id=>!r || regionOf(ITEM.get(id))===r),mode,pageSize)]));
   // 位置題：同分類、同地方的其他地形也畫出來（不出題、不顯示地名），只靠顏色或形狀猜不到答案
   const cats = new Set(ids.map((id) => ITEM.get(id).cat.id));
   quiz.decoys = new Set(mode !== "place" ? [] : ITEM_LIST.filter((it) => cats.has(it.cat.id) && !ids.includes(it.id) && (review || shown(it)) && rs.has(regionOf(it))).map((it) => it.id));

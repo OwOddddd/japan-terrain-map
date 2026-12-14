@@ -67,6 +67,9 @@ assert.equal(filter(["0"],["mountain","river"],[]).length,6);
 for (const mode of ["name","write","type","place"]) {
   for (const n of [1,12,13,84,items.length]) {
     const ids = items.slice(0,n).map(it=>it.i);
+    const mobile = api.quizPages(ids,mode,7);
+    assert(mode==="place" ? mobile.length===1 : mobile.every(p=>p.length>0 && p.length<=7));
+    assert.equal(new Set(mobile.flat()).size,n);
     const pages = api.quizPages(ids,mode);
     assert.deepEqual(pages.flat().sort((a,b)=>a-b),ids.sort((a,b)=>a-b));
     assert(mode==="place" ? pages.length===1 : pages.every(p=>p.length>0 && p.length<=12));
