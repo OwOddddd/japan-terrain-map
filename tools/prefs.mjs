@@ -53,7 +53,9 @@ function lineSamples(lines) {
 function polySamples(geom) {
   const polys = geom.type === "Polygon" ? [geom.coordinates] : geom.coordinates;
   const out = polys.flat(2), parts = partsOf(geom);
-  const b = geoBounds(geom);
+  // 取平面外框，避免環方向相反時 geoBounds 遍歷整個地球。
+  const edge = (i,fn) => fn(...parts.map(p=>p.box[i]));
+  const b = [[edge(0,Math.min),edge(1,Math.min)],[edge(2,Math.max),edge(3,Math.max)]];
   for (let x = b[0][0]; x <= b[1][0]; x += 0.03) for (let y = b[0][1]; y <= b[1][1]; y += 0.03) if (partsHave(parts, [x, y])) out.push([x, y]);
   return out;
 }
@@ -72,8 +74,9 @@ for (const cat of CATS) for (const it of cat.items) {
   else if (k === "river") samples = lineSamples(RIVERS[it.n].coordinates);
   else if (k === "lake" && LAKES[it.n]) samples = polySamples(LAKES[it.n]);
   else if (it.union) samples = it.union.flatMap((n) => polySamples(PRECISE.get(n)));
+  else if (it.detail) samples = it.detail.flatMap(r => polySamples({ type:"Polygon", coordinates:[[...r,r[0]]] }));
   else if (it.p) samples = polySamples({ type: "Polygon", coordinates: [[...it.p, it.p[0]]] });
-  else if (it.s) samples = lineSamples([it.s]);
+  else if (it.s) samples = lineSamples([it.detailLine || it.s]);
   if (samples) {
     // 已找到的縣先試，加快判定
     for (const p of samples) {

@@ -30,7 +30,9 @@ const logic = [
   section("const areas = [", "function addSelection"),
   "const BY_ID = new Map(ITEM_LIST.map(it => [it.i,it]));",
   section("const intervals =", "function progressPage"),
-  "return {indexTerm,indexMatch,ITEM_LIST,BY_ID,T,areas,areaMatch,quiz,writtenRight,typeChoices,quizRight,progress,cleanProgress,LS,logKey};"
+  section("function quizPages(", "function renderQuizPages"),
+  section("function askName()", "function markTarget"),
+  "return {matchesFilters,quizPages,askName,indexTerm,indexMatch,ITEM_LIST,BY_ID,T,areas,areaMatch,quiz,writtenRight,typeChoices,quizRight,progress,cleanProgress,LS,logKey};"
 ].join("\n");
 const nodes = {};
 const $ = id => nodes[id] ??= {dataset:{}, hidden:true, focus(){}};
@@ -42,6 +44,60 @@ const deps = { $, state, TEST_MODE:true, PREFS_OF:JSON.parse(read("src/data/pref
 const api = new Function(...Object.keys(deps), logic)(...Object.values(deps));
 const {ITEM_LIST:items,BY_ID,T,areas,areaMatch,quiz,writtenRight,typeChoices,progress,cleanProgress,LS,logKey} = api;
 assert.equal(BY_ID.size, items.length);
+// Compare the UI filter with an independent union of prefecture codes.
+const filter = (rs,cs,ls) => {
+  const sets = [rs,cs,ls].map(keys=>new Set(keys));
+  return items.filter(it=>api.matchesFilters(it,...sets));
+};
+const regions = areas.map((_,i)=>String(i)), cats = [...new Set(items.map(it=>it.cat.id))];
+let checks = 0;
+for (const rs of [[],...regions.map(r=>[r]),["0","1"],regions]) {
+  const ps = new Set();
+  for (const r of rs) for (let p=areas[r][0];p<=areas[r][1];p++) ps.add(p);
+  for (const cs of [[],...cats.map(c=>[c]),["river","mountain"],cats]) {
+    for (const ls of [[],["1"],["2"],["3"],["1","3"],["1","2","3"]]) {
+      const expected = items.filter(it=>(!rs.length || deps.PREFS_OF[it.id].some(p=>ps.has(p)))
+        && (!cs.length || cs.includes(it.cat.id)) && (!ls.length || ls.includes(String(it.lv))));
+      assert.deepEqual(filter(rs,cs,ls).map(it=>it.i),expected.map(it=>it.i));
+      checks++;
+    }
+  }
+}
+assert.equal(filter(["0"],["mountain","river"],[]).length,6);
+for (const mode of ["name","write","type","place"]) {
+  for (const n of [1,12,13,84,items.length]) {
+    const ids = items.slice(0,n).map(it=>it.i);
+    const pages = api.quizPages(ids,mode);
+    assert.deepEqual(pages.flat().sort((a,b)=>a-b),ids.sort((a,b)=>a-b));
+    assert(mode==="place" ? pages.length===1 : pages.every(p=>p.length>0 && p.length<=12));
+  }
+  Object.assign(quiz,{on:true,mode,graded:false});
+  assert.equal(api.askName(),["name","write"].includes(mode));
+  quiz.graded=true;
+  assert(!api.askName());
+}
+Object.assign(quiz,{on:false,mode:"name",graded:false});
+for (const i of [426,437,438,440,539,583,584,587,588,592]) {
+  const it = BY_ID.get(i);
+  assert(it.detail[0].length>it.p.length,it.n);
+  assert.equal(it.detail.length,1+(it.extra?.length||0));
+  for (const ring of it.detail) assert(ring.length>=3 && ring.every(p=>p.length===2 && p.every(Number.isFinite)));
+}
+// A duplicate detail key silently overrides the first one in JavaScript.
+for (const line of read("src/terrain.js").split("\n")) {
+  assert((line.match(/,detail:/g)||[]).length <= 1,line.slice(0,50));
+}
+const span = (id,j) => {
+  const xs = BY_ID.get(id).detail.flat().map(p=>p[j]);
+  return Math.max(...xs)-Math.min(...xs);
+};
+assert(span(592,0)>.04 && span(592,0)<.05);
+assert(span(539,1)>.22 && span(539,1)<.26);
+assert(BY_ID.get(426).detail[0].every(([x,y])=>x>=145.19 && y<=43.64));
+assert.equal(BY_ID.get(440).detail.length,2);
+assert(!source.includes('id="viewSum"') && !source.includes('id="more"'));
+assert(source.includes('qmWriteD: "根據位置填入對應地形名稱"'));
+console.log("PASS",checks,"filter combinations, quiz paging, coastal data and labels");
 for (let p=1; p<=47; p++) assert.equal(areas.filter(([a,b])=>a<=p&&p<=b).length,1);
 for (const it of items) {
   for (const text of [it.n,it.zh,it.k,...(it.a||[])]) assert(api.indexMatch(it,api.indexTerm(text)),text);
